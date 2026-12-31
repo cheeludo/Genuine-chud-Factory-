@@ -21,8 +21,15 @@ public class PictureFrameBlockEntity extends BlockEntity {
     public static final int[] SLIDES = {0, 5, 10, 30, 60, 300};
     public String image = "";
     public int size = 1, style, slideSec;
-    /** The picture's width / height (the frame's shape; a slideshow's other pictures fit inside it). */
+    /**
+     * The picture's width / height (the frame's shape; a slideshow's other pictures fit inside it). 0: not known yet
+     * (the game that shows the picture tells the server once it has read it).
+     */
     public float aspect = 1;
+
+    private static float cleanAspect(float a) {
+        return Float.isFinite(a) && a > 0 ? Math.clamp(a, 0.1f, 10f) : 0;
+    }
 
     public PictureFrameBlockEntity(BlockPos pos, BlockState state) {
         super(ModContent.FRAME_BE, pos, state);
@@ -33,7 +40,15 @@ public class PictureFrameBlockEntity extends BlockEntity {
         this.size = Math.clamp(size, 1, MAX_SIZE);
         this.style = Math.floorMod(style, STYLES.length);
         this.slideSec = Math.clamp(slideSec, 0, 3600);
-        this.aspect = Float.isFinite(aspect) ? Math.clamp(aspect, 0.1f, 10f) : 1;
+        this.aspect = cleanAspect(aspect);
+        setChanged();
+        if (level != null) level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), 3);
+    }
+
+    /** The shape of the picture it shows, told by a game that has read it (only while it isn't known). */
+    public void learnAspect(String ofImage, float a) {
+        if (aspect > 0 || !image.equals(ofImage) || cleanAspect(a) <= 0) return;
+        aspect = cleanAspect(a);
         setChanged();
         if (level != null) level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), 3);
     }
@@ -49,7 +64,7 @@ public class PictureFrameBlockEntity extends BlockEntity {
     }
 
     public float pictureHeight() {
-        return size / aspect;
+        return size / (aspect > 0 ? aspect : 1);
     }
 
     public Tracked.Rect rect() {
@@ -70,8 +85,7 @@ public class PictureFrameBlockEntity extends BlockEntity {
         size = Math.clamp(input.getIntOr("Size", 1), 1, MAX_SIZE);
         style = Math.floorMod(input.getIntOr("Style", 0), STYLES.length);
         slideSec = Math.clamp(input.getIntOr("Slide", 0), 0, 3600);
-        float a = input.getFloatOr("Aspect", 1f);
-        aspect = Float.isFinite(a) ? Math.clamp(a, 0.1f, 10f) : 1;
+        aspect = cleanAspect(input.getFloatOr("Aspect", 1f));
     }
 
     @Override

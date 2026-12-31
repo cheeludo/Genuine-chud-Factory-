@@ -38,6 +38,10 @@ public final class Config {
     public boolean gpuDecoding = false;
     /** Gallery: newest first, else by name. */
     public boolean sortNewest = true;
+    /** Each frame you place shows the next picture after the one you picked (a whole folder, frame after frame). */
+    public boolean autoNext = true;
+    /** The gallery's thumbnails: 0 small, 1 medium, 2 large. */
+    public int thumbSize = 1;
     /** The frame size, style and slideshow the gallery remembers for the next frame. */
     public int frameSize = 2, frameStyle, frameSlide;
 
@@ -83,6 +87,7 @@ public final class Config {
         maxTvs = Math.clamp(maxTvs, 1, 64);
         if (tvQuality != 0 && tvQuality != 240 && tvQuality != 360 && tvQuality != 480 && tvQuality != 720) tvQuality = 0;
         frameSize = Math.clamp(frameSize, 1, 48);
+        thumbSize = Math.clamp(thumbSize, 0, 2);
     }
 
     public void save() {

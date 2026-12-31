@@ -328,7 +328,8 @@ public final class Playback {
                 Config c = Config.get();
                 int[] size = Decoding.size(i, tv, blocks, c.tvQuality, c.videoQuality);
                 double fps = Math.min(i.fps(), c.maxFps);
-                double from = Math.max(0, clock() + (continuous ? videoLead : 0)); // (a moment ahead: ffmpeg needs a moment to start)
+                // (a moment ahead: ffmpeg needs a moment to start; on one of the video's own pictures, so each shows at its time)
+                double from = continuous ? Decoding.snap(clock() + videoLead, i.fps()) : Math.max(0, clock());
                 long asked = System.nanoTime();
                 Process p = Ffmpeg.start(Decoding.videoArgs(f, from, size[0], size[1], fps, Decoding.threads(i, tv), c.gpuDecoding, !continuous));
                 VideoDecoder d = new VideoDecoder(p, p.getInputStream(), size[0], size[1], fps, from, this::clock, !continuous, asked);

@@ -81,29 +81,35 @@ public class TheaterRenderer implements BlockEntityRenderer<VideoScreenBlockEnti
         }
     }
 
+    /** How far a screen's face stands off the wall (blocks). */
+    public static final float DEPTH = 2.0f / 16.0f;
+
     @Override
     public void submit(State s, PoseStack pose, SubmitNodeCollector collector, CameraRenderState camera) {
         pose.pushPose();
         pose.translate(0.5, 0.5, 0.5);
         pose.mulPose(Quads.facing(s.facing));
-        pose.translate(0, 0, 0.5 - 2.05 / 16.0);
-        final int light = Quads.FULL_BRIGHT;
+        pose.translate(0, 0, 0.5 - DEPTH - 0.004); // (its face stands this far off the wall; its mount is behind it)
+        final int light = s.lightCoords; // (the bezel is lit like the room; the picture glows)
         float W = s.w, H = s.h;
         float bez = s.tv ? Math.clamp(Math.max(W, H) * 0.012f, 0.03f, 0.2f) : Math.clamp(W * 0.008f, 0.06f, 0.35f);
         // the picture: it stands on the block's bottom when it's taller than a block, else it's centred in it
         float il = W / 2, ir = -W / 2, ib = H >= 1 ? -0.5f : -H / 2, it = ib + H;
         // the bezel goes round it
         float xl = il + bez, xr = ir - bez, yb = ib - bez, yt = it + bez;
-        collector.submitCustomGeometry(pose, RenderTypes.entityCutout(Quads.WHITE), (p, vc) -> {
-            Quads.front(p, vc, xl, xr, yb, yt, 0.004f, 0, 0, 1, 1, light, 0xFF1B1B1E);
-            Quads.front(p, vc, il, ir, ib, it, 0.002f, 0, 0, 1, 1, light, 0xFF000000);
-            Quads.back(p, vc, xl, xr, yb, yt, 2.0f / 16.0f, light, 0xFF141416);
-        });
-        Identifier tex = s.pic != null ? s.pic : s.still;
+        final Identifier tex = s.pic != null ? s.pic : s.still;
         float[] f = Quads.fit(s.pic != null ? s.aspect : STILL_ASPECT, il - ir, it - ib);
         float cx = (il + ir) / 2, cy = (ib + it) / 2;
-        float pl = cx + f[0] / 2, pr = cx - f[0] / 2, pb = cy - f[1] / 2, pt = cy + f[1] / 2;
-        collector.submitCustomGeometry(pose, RenderTypes.entityCutout(tex), (p, vc) -> Quads.front(p, vc, pl, pr, pb, pt, 0, 0, 0, 1, 1, light, -1));
+        final float pl = cx + f[0] / 2, pr = cx - f[0] / 2, pb = cy - f[1] / 2, pt = cy + f[1] / 2;
+        // bezel, black round a picture of another shape, and the picture: side by side in one plane (nothing flickers from far away)
+        collector.submitCustomGeometry(pose, RenderTypes.entityCutout(Quads.WHITE), (p, vc) -> {
+            Quads.ring(p, vc, xl, xr, yb, yt, il, ir, ib, it, 0, light, 0xFF1B1B1E);
+            Quads.ring(p, vc, il, ir, ib, it, pl, pr, pb, pt, 0, light, 0xFF000000);
+            Quads.sides(p, vc, xl, xr, yb, yt, 0, DEPTH, light, 0xFF141416);
+            Quads.back(p, vc, xl, xr, yb, yt, DEPTH, light, 0xFF141416);
+        });
+        // (drawn like a map or a sign's text: no shading, so the colours are the video's own whichever way the screen faces)
+        collector.submitCustomGeometry(pose, RenderTypes.text(tex), (p, vc) -> Quads.front(p, vc, pl, pr, pb, pt, 0, 0, 0, 1, 1, Quads.FULL_BRIGHT, -1));
         pose.popPose();
     }
 }

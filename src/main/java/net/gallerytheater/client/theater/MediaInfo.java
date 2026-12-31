@@ -65,6 +65,15 @@ public record MediaInfo(double duration, int width, int height, double fps, bool
             break;
         }
         if (fps <= 0 || fps > 240) fps = 30;
-        return new MediaInfo(dur, w, h, fps, video, audio);
+        return new MediaInfo(dur, w, h, exact(fps), video, audio);
+    }
+
+    /** ffmpeg prints TV rates rounded ("29.97 fps"): the real ones are 30000/1001 and its family. */
+    public static double exact(double fps) {
+        for (int base : new int[]{15, 24, 25, 30, 48, 50, 60, 120}) {
+            double ntsc = base * 1000 / 1001.0;
+            if (Math.abs(fps - ntsc) < 0.006 && Math.abs(fps - base) > 0.006) return ntsc;
+        }
+        return fps;
     }
 }

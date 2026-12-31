@@ -31,6 +31,7 @@ import net.gallerytheater.client.theater.Playback;
 import net.gallerytheater.client.theater.SoundCard;
 import net.gallerytheater.client.theater.TheaterAudio;
 import net.gallerytheater.client.theater.TheaterClient;
+import net.gallerytheater.net.Network;
 import net.gallerytheater.net.TheaterPayload;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
@@ -44,6 +45,9 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
@@ -63,6 +67,7 @@ import java.util.function.Consumer;
 import static net.gallerytheater.test.Checks.check;
 import static net.gallerytheater.test.Checks.note;
 import static net.gallerytheater.test.Checks.shot;
+import static net.gallerytheater.test.Checks.uiShot;
 
 /**
  * The real game, with the mod: builds a gallery, a theater and a wall of TVs, drops files in, plays videos with
@@ -116,6 +121,13 @@ public class GalleryTheaterTests implements FabricClientGameTest {
             c.tvQuality = 0;
             c.gpuDecoding = false;
             c.pauseWithGame = true;
+            c.glowingPictures = true;
+            c.sortNewest = true;
+            c.autoNext = true;
+            c.thumbSize = 1;
+            c.frameSize = 2;
+            c.frameStyle = 0;
+            c.frameSlide = 0;
             c.save();
         });
         startChecks(ctx);
@@ -141,6 +153,8 @@ public class GalleryTheaterTests implements FabricClientGameTest {
             section(ctx, "range", this::range);
             section(ctx, "save_reload", this::saveReload);
             section(ctx, "folder_window", this::folderWindow);
+            section(ctx, "debug_keys", this::debugKeys);
+            section(ctx, "recipes", this::recipes);
         } finally {
             if (sp != null) sp.close();
         }
@@ -148,6 +162,7 @@ public class GalleryTheaterTests implements FabricClientGameTest {
         int left = ctx.computeOnClient(mc -> Ffmpeg.running());
         check("quit_stops_everything", left == 0 && Checks.threads("gallerytheater-video") == 0 && Checks.threads("gallerytheater-sound") == 0,
             "ffmpeg=" + left + " video threads=" + Checks.threads("gallerytheater-video") + " sound threads=" + Checks.threads("gallerytheater-sound"));
+        logIsClean(ctx);
         note("SUMMARY passed={} failed={} {}", Checks.passed, Checks.failed, Checks.FAILED);
     }
 
@@ -193,7 +208,8 @@ public class GalleryTheaterTests implements FabricClientGameTest {
             for (KeyMapping mine : List.of(GalleryTheaterClient.GALLERY, GalleryTheaterClient.THEATER)) {
                 if (taken.contains(mine.getDefaultKey().getName())) sb.append(mine.getName()).append(" uses a key another mod has; ");
                 for (KeyMapping other : mc.options.keyMappings) {
-                    if (other != mine && other.getDefaultKey().equals(mine.getDefaultKey())) sb.append(mine.getName()).append(" = ").append(other.getName()).append("; ");
+                    if (other == mine || other.getCategory().equals(KeyMapping.Category.DEBUG)) continue; // (F3 + a letter: see debug_keys)
+                    if (other.getDefaultKey().equals(mine.getDefaultKey())) sb.append(mine.getName()).append(" = ").append(other.getName()).append("; ");
                 }
             }
             return sb.toString();
@@ -225,6 +241,45 @@ public class GalleryTheaterTests implements FabricClientGameTest {
             p.teleportTo(s.overworld(), x, y, z, Set.of(), yaw, pitch, true);
         });
         ctx.waitTicks(10);
+    }
+
+    /**
+     * A picture of the world with nothing of yours in the way (no hand, no hotbar, no crosshair): what pixel checks need.
+     * (Taken as a spectator, then back to creative.)
+     */
+    private BufferedImage cleanShot(ClientGameTestContext ctx, String name) {
+        server(s -> player(s).setGameMode(GameType.SPECTATOR));
+        ctx.waitTicks(5);
+        BufferedImage img = shot(ctx, name);
+        server(s -> {
+            ServerPlayer p = player(s);
+            p.setGameMode(GameType.CREATIVE);
+            p.getAbilities().mayfly = true;
+            p.getAbilities().flying = true;
+            p.onUpdateAbilities();
+        });
+        ctx.waitTicks(3);
+        return img;
+    }
+
+    /** Puts an item in your hand (null: nothing). */
+    private void hold(ClientGameTestContext ctx, Item item) {
+        server(s -> player(s).setItemInHand(InteractionHand.MAIN_HAND, item == null ? ItemStack.EMPTY : new ItemStack(item)));
+        ctx.waitTicks(4);
+    }
+
+    /** Looks at a block and right-clicks, like a player. */
+    private void use(ClientGameTestContext ctx, BlockPos at) {
+        ctx.getInput().lookAt(at);
+        ctx.waitTicks(4);
+        ctx.getInput().pressKey(o -> o.keyUse);
+        ctx.waitTicks(6);
+    }
+
+    /** Closes whatever screen is open. */
+    private void closeScreen(ClientGameTestContext ctx) {
+        ctx.runOnClient(mc -> mc.gui.setScreen(null));
+        ctx.waitTicks(2);
     }
 
     private void setup(ClientGameTestContext ctx) {
@@ -266,7 +321,7 @@ public class GalleryTheaterTests implements FabricClientGameTest {
         Checks.until(ctx, mc -> mc.gui.screen() instanceof GalleryScreen g && g.visibleStatesForTest()[1] == 0, 1200);
         int[] st = ctx.computeOnClient(mc -> ((GalleryScreen) mc.gui.screen()).visibleStatesForTest());
         check("gallery_first_screen_loads", st[1] == 0 && st[2] == 0 && st[0] > 5, "ready=" + st[0] + " loading=" + st[1] + " failed=" + st[2] + " in " + (System.currentTimeMillis() - t0) + " ms");
-        BufferedImage img = shot(ctx, "gallery_top");
+        BufferedImage img = uiShot(ctx, "gallery_top");
         if (img != null) check("gallery_picture_not_empty", Checks.variety(img, 0, 60, img.getWidth(), img.getHeight() - 60) > 40, "colours=" + Checks.variety(img, 0, 60, img.getWidth(), img.getHeight() - 60));
         // scroll through all of it (lots of photos): every one shows, none fails
         int max = ctx.computeOnClient(mc -> ((GalleryScreen) mc.gui.screen()).maxScrollForTest());
@@ -279,7 +334,7 @@ public class GalleryTheaterTests implements FabricClientGameTest {
         }
         ctx.runOnClient(mc -> ((GalleryScreen) mc.gui.screen()).scrollForTest(max));
         ctx.waitTicks(20);
-        shot(ctx, "gallery_scrolled_to_end");
+        uiShot(ctx, "gallery_scrolled_to_end");
         int failedPics = ctx.computeOnClient(mc -> Images.failed);
         check("gallery_every_picture_loads", failedPics == 0 && stuck == 0 && Images.made >= pictures - 10,
             "made=" + Images.made + " fromCache=" + Images.cacheHits + " failed=" + failedPics + " stuckScreens=" + stuck + " rows=" + max);
@@ -290,13 +345,46 @@ public class GalleryTheaterTests implements FabricClientGameTest {
         ctx.waitTicks(3);
         int afterWheel = ctx.computeOnClient(mc -> ((GalleryScreen) mc.gui.screen()).scrollRowForTest());
         check("gallery_mouse_wheel", afterWheel > 0, "row " + afterWheel);
+        // dragging the scroll bar with the mouse goes to the end, and back
+        ctx.runOnClient(mc -> ((GalleryScreen) mc.gui.screen()).scrollForTest(0));
+        int[] bar = ctx.computeOnClient(mc -> ((GalleryScreen) mc.gui.screen()).scrollBarForTest());
+        Checks.drag(ctx, bar[0], bar[1] + 3, bar[0], bar[2] - 1);
+        int atEnd = ctx.computeOnClient(mc -> ((GalleryScreen) mc.gui.screen()).scrollRowForTest());
+        Checks.drag(ctx, bar[0], bar[2] - 3, bar[0], bar[1]);
+        int atStart = ctx.computeOnClient(mc -> ((GalleryScreen) mc.gui.screen()).scrollRowForTest());
+        check("gallery_scroll_bar_drags", atEnd == max && atStart == 0, "to row " + atEnd + " of " + max + ", back to " + atStart);
+        // "View": small pictures show the most at once, large ones the fewest; every size loads
+        int medium = ctx.computeOnClient(mc -> ((GalleryScreen) mc.gui.screen()).perScreenForTest());
+        Checks.click(ctx, "View: Medium");
+        ctx.waitTicks(3);
+        int large = ctx.computeOnClient(mc -> ((GalleryScreen) mc.gui.screen()).perScreenForTest());
+        Checks.until(ctx, mc -> mc.gui.screen() instanceof GalleryScreen g && g.visibleStatesForTest()[1] == 0, 400);
+        uiShot(ctx, "gallery_view_large");
+        Checks.click(ctx, "View: Large");
+        ctx.waitTicks(3);
+        int small = ctx.computeOnClient(mc -> ((GalleryScreen) mc.gui.screen()).perScreenForTest());
+        Checks.until(ctx, mc -> mc.gui.screen() instanceof GalleryScreen g && g.visibleStatesForTest()[1] == 0, 400);
+        int[] smallStates = ctx.computeOnClient(mc -> ((GalleryScreen) mc.gui.screen()).visibleStatesForTest());
+        uiShot(ctx, "gallery_view_small");
+        check("gallery_view_sizes", ctx.computeOnClient(mc -> Checks.buttons(mc).contains("View: Small") && Config.get().thumbSize == 0) && small >= 28 && medium >= 15 && medium < small && large >= 6 && large < medium
+            && smallStates[0] == Math.min(small, pictures) && smallStates[2] == 0, "pictures on a screen: small " + small + ", medium " + medium + ", large " + large + "; small view ready=" + smallStates[0] + " failed=" + smallStates[2]);
+        check("gallery_view_layout", ctx.computeOnClient(GalleryTheaterTests::layoutProblems).isEmpty(), ctx.computeOnClient(GalleryTheaterTests::layoutProblems));
+        Checks.click(ctx, "View: Small");
+        ctx.waitTicks(3);
+        check("gallery_view_back_to_medium", ctx.computeOnClient(mc -> Config.get().thumbSize) == 1, "");
         // typing searches
         ctx.getInput().typeChars("Trip");
         ctx.waitTicks(5);
         int shown = ctx.computeOnClient(mc -> ((GalleryScreen) mc.gui.screen()).shownForTest());
         check("gallery_search", shown == 5, shown + " shown for \"Trip\"");
         ctx.waitTicks(20);
-        shot(ctx, "gallery_search_trip");
+        // a click on a picture, with the real mouse, chooses it (for the next frame you place)
+        int[] cell = ctx.computeOnClient(mc -> ((GalleryScreen) mc.gui.screen()).cellForTest(1));
+        if (cell != null) Checks.clickAt(ctx, cell[0], cell[1]);
+        ctx.waitTicks(5);
+        String chosen = ctx.computeOnClient(mc -> ((GalleryScreen) mc.gui.screen()).selectedForTest());
+        check("gallery_click_chooses", cell != null && chosen.startsWith("Trip/day"), "clicked the second picture: chose \"" + chosen + "\"");
+        uiShot(ctx, "gallery_search_trip");
         // close, open again: thumbnails now come from the disk cache (fast)
         ctx.runOnClient(mc -> {
             mc.gui.setScreen(null);
@@ -349,7 +437,7 @@ public class GalleryTheaterTests implements FabricClientGameTest {
         int now = ctx.computeOnClient(mc -> Images.listing(Folders.gallery()).size());
         check("drop_shows_in_gallery", now == before + 3, now + " (was " + before + ")");
         ctx.waitTicks(20);
-        shot(ctx, "gallery_after_drop");
+        uiShot(ctx, "gallery_after_drop");
         // the same again: copies get " (2)"
         DropImport.last = null;
         ctx.runOnClient(mc -> dropOnWindow(mc, List.of(drop.resolve("dropped_one.jpg"))));
@@ -396,23 +484,126 @@ public class GalleryTheaterTests implements FabricClientGameTest {
         });
     }
 
+    private String frameState(BlockPos p) {
+        return sp.getServer().computeOnServer(s -> s.overworld().getBlockEntity(p) instanceof PictureFrameBlockEntity f
+            ? f.image + " size=" + f.size + " style=" + f.style + " aspect=" + String.format(Locale.ROOT, "%.3f", f.aspect) : "no frame");
+    }
+
+    private float frameAspect(BlockPos p) {
+        return sp.getServer().computeOnServer(s -> s.overworld().getBlockEntity(p) instanceof PictureFrameBlockEntity f ? f.aspect : -1f);
+    }
+
+    /** Opens the gallery with its key, finds a picture by typing, and clicks it with the mouse (the n-th of what's found). */
+    private boolean pickInGallery(ClientGameTestContext ctx, String search, int n) {
+        ctx.getInput().pressKey(GalleryTheaterClient.GALLERY);
+        ctx.waitTicks(5);
+        if (!ctx.computeOnClient(mc -> mc.gui.screen() instanceof GalleryScreen)) return false;
+        ctx.getInput().typeChars(search);
+        Checks.until(ctx, mc -> Images.listed(Folders.gallery()) && mc.gui.screen() instanceof GalleryScreen g && g.cellForTest(n) != null, 200);
+        ctx.waitTicks(3);
+        int[] cell = ctx.computeOnClient(mc -> ((GalleryScreen) mc.gui.screen()).cellForTest(n));
+        if (cell == null) return false;
+        Checks.clickAt(ctx, cell[0], cell[1]);
+        ctx.waitTicks(4);
+        return true;
+    }
+
+    /** Stands in front of a spot of the gallery wall and right-clicks the wall there (with whatever is in your hand). */
+    private void useOnGalleryWall(ClientGameTestContext ctx, int x, int y) {
+        stand(ctx, x + 0.5, y - 1, 6.5, 0, 0);
+        use(ctx, new BlockPos(x, y, 10));
+    }
+
     private void frames(ClientGameTestContext ctx) {
-        // on the wall at z = 10, facing you (north); you stand at z = -14 looking south
+        ctx.runOnClient(mc -> {
+            Config.get().sortNewest = false; // (by name: day1, day2, ...)
+            Config.get().autoNext = true;
+        });
+        // ---- hanging pictures the way a player does: pick one in the gallery (I), then place frames on a wall
+        boolean picked = pickInGallery(ctx, "Trip", 0);
+        String sel = picked ? ctx.computeOnClient(mc -> ((GalleryScreen) mc.gui.screen()).selectedForTest()) : "";
+        uiShot(ctx, "gallery_picked_for_next_frame");
+        ctx.getInput().pressKey(InputConstants.KEY_ESCAPE);
+        ctx.waitTicks(5);
+        check("gallery_pick_then_escape", picked && sel.equals("Trip/day1.jpg") && ctx.computeOnClient(mc -> mc.gui.screen() == null), "picked \"" + sel + "\"");
+        String choice = sp.getServer().computeOnServer(s -> {
+            Network.Choice c = Network.CHOICES.get(player(s).getUUID());
+            return c == null ? "none" : c.image() + " then " + c.next();
+        });
+        check("pick_remembers_the_pictures_after_it", choice.equals("Trip/day1.jpg then [Trip/day2.jpg, Trip/day3.jpg, Trip/day4.jpg, Trip/day5.jpg]"), choice);
+        hold(ctx, ModContent.PICTURE_FRAME_ITEM);
+        // three frames in a row: the picked picture, then the ones after it
+        BlockPos[] row = {new BlockPos(-36, base + 2, 9), new BlockPos(-33, base + 2, 9), new BlockPos(-30, base + 2, 9)};
+        for (BlockPos f : row) useOnGalleryWall(ctx, f.getX(), f.getY());
+        ctx.waitTicks(10);
+        String hung = frameState(row[0]) + " | " + frameState(row[1]) + " | " + frameState(row[2]);
+        check("placed_frames_take_the_pick_and_the_next_ones", frameState(row[0]).startsWith("Trip/day1.jpg size=2 ") && frameState(row[1]).startsWith("Trip/day2.jpg size=2 ")
+            && frameState(row[2]).startsWith("Trip/day3.jpg size=2 "), hung);
+        boolean facing = sp.getServer().computeOnServer(s -> s.overworld().getBlockState(row[0]).getValue(WallPanelBlock.FACING) == Direction.NORTH);
+        check("placed_frame_faces_you", facing, "");
+        // each frame learns its picture's shape (the first from the gallery, the others when their picture has been read)
+        stand(ctx, -32.5, base + 2, 0, 0, 0);
+        int learned = Checks.until(ctx, mc -> {
+            for (BlockPos f : row) if (!(mc.level.getBlockEntity(f) instanceof PictureFrameBlockEntity fe) || Math.abs(fe.aspect - 16 / 9f) > 0.02f) return false;
+            return true;
+        }, 300);
+        check("frames_learn_their_pictures_shape", learned < 300 && Math.abs(frameAspect(row[1]) - 16 / 9f) < 0.02f && Math.abs(frameAspect(row[2]) - 16 / 9f) < 0.02f,
+            "after " + learned + " ticks: " + frameState(row[0]) + " | " + frameState(row[1]) + " | " + frameState(row[2]));
+        ctx.waitTicks(20);
+        cleanShot(ctx, "frames_hung_in_a_row");
+        // "Auto-next" off: every frame shows the picture you clicked
+        boolean picked2 = pickInGallery(ctx, "Trip", 3);
+        Checks.click(ctx, "Auto-next: On");
+        ctx.waitTicks(4);
+        boolean off = ctx.computeOnClient(mc -> Checks.buttons(mc).contains("Auto-next: Off") && !Config.get().autoNext);
+        check("gallery_layout_choosing", ctx.computeOnClient(GalleryTheaterTests::layoutProblems).isEmpty(), ctx.computeOnClient(GalleryTheaterTests::layoutProblems));
+        Checks.click(ctx, "Done");
+        ctx.waitTicks(5);
+        BlockPos[] same = {new BlockPos(-27, base + 2, 9), new BlockPos(-24, base + 2, 9)};
+        for (BlockPos f : same) useOnGalleryWall(ctx, f.getX(), f.getY());
+        ctx.waitTicks(10);
+        check("auto_next_off_repeats_the_pick", picked2 && off && frameState(same[0]).startsWith("Trip/day4.jpg ") && frameState(same[1]).startsWith("Trip/day4.jpg "),
+            frameState(same[0]) + " | " + frameState(same[1]));
+        ctx.runOnClient(mc -> {
+            Config.get().autoNext = true;
+            Config.get().save();
+        });
+        // ---- a right-click on a frame (still holding frames) opens the gallery for that frame, and doesn't place another
+        stand(ctx, -35.5, base + 1, 6.5, 0, 0);
+        use(ctx, row[0]);
+        boolean forFrame = ctx.computeOnClient(mc -> mc.gui.screen() instanceof GalleryScreen g && row[0].equals(g.frameForTest()));
+        check("right_click_frame_opens_its_gallery", forFrame && sp.getServer().computeOnServer(s -> s.overworld().getBlockState(row[0].north()).isAir()), ctx.computeOnClient(Checks::buttons));
+        if (!forFrame) ctx.setScreen(() -> new GalleryScreen(row[0]));
+        ctx.waitTicks(5);
+        // a click on a picture whose thumbnail hasn't been read yet still works: the frame gets the picture at once, and
+        // its shape as soon as the picture has been read
+        ctx.runOnClient(mc -> {
+            Images.holdForTest = true;
+            Images.clear();
+        });
+        ctx.getInput().typeChars("red.png");
+        Checks.until(ctx, mc -> mc.gui.screen() instanceof GalleryScreen g && g.shownForTest() == 1 && g.cellForTest(0) != null, 200);
+        ctx.waitTicks(3);
+        int[] cell = ctx.computeOnClient(mc -> ((GalleryScreen) mc.gui.screen()).cellForTest(0));
+        Checks.clickAt(ctx, cell[0], cell[1]);
+        ctx.waitTicks(10);
+        String early = frameState(row[0]);
+        ctx.runOnClient(mc -> Images.holdForTest = false);
+        int shaped = Checks.until(ctx, mc -> mc.level.getBlockEntity(row[0]) instanceof PictureFrameBlockEntity fe && Math.abs(fe.aspect - 16 / 9f) < 0.02f, 300);
+        check("frame_set_from_gallery", early.startsWith("Specials/red.png ") && early.endsWith("aspect=0.000") && shaped < 300, "at once: " + early + "; then: " + frameState(row[0]));
+        // "Empty frame" takes the picture out
+        Checks.click(ctx, "Empty frame");
+        ctx.waitTicks(8);
+        check("empty_frame_button", frameState(row[0]).startsWith(" size="), frameState(row[0]));
+        closeScreen(ctx);
+        hold(ctx, null);
+
+        // ---- four pictures of known colours (set directly), to check what's drawn
         BlockPos red = placeFrame(-14, base + 2, 9, Direction.NORTH);
         BlockPos green = placeFrame(-7, base + 1, 9, Direction.NORTH);
         BlockPos phone = placeFrame(1, base + 1, 9, Direction.NORTH);
         BlockPos blue = placeFrame(13, base + 1, 9, Direction.NORTH);
         ctx.waitTicks(5);
-        // the red one through the gallery, as a player would: open it on the frame, click the picture
-        ctx.setScreen(() -> new GalleryScreen(red));
-        ctx.waitTicks(5);
-        Checks.until(ctx, mc -> Images.listed(Folders.gallery()) && Images.listing(Folders.gallery()).size() > 10, 200);
-        ctx.waitTicks(40);
-        ctx.runOnClient(mc -> ((GalleryScreen) mc.gui.screen()).pickForTest("Specials/red.png"));
-        ctx.waitTicks(20);
-        String redNow = sp.getServer().computeOnServer(s -> s.overworld().getBlockEntity(red) instanceof PictureFrameBlockEntity f ? f.image + " " + f.aspect : "no frame");
-        check("frame_set_from_gallery", redNow.startsWith("Specials/red.png ") && Math.abs(Float.parseFloat(redNow.substring(redNow.lastIndexOf(' ') + 1)) - 16 / 9f) < 0.02, redNow);
-        ctx.runOnClient(mc -> mc.gui.setScreen(null));
         setFrame(red, "Specials/red.png", 4, 0, 0, 16 / 9f);
         setFrame(green, "Specials/green.jpg", 3, 1, 0, 9 / 16f);
         setFrame(phone, "Specials/phone.jpg", 5, 2, 0, 2 / 3f);
@@ -425,34 +616,50 @@ public class GalleryTheaterTests implements FabricClientGameTest {
             return true;
         }, 600);
         ctx.waitTicks(20);
-        BufferedImage img = shot(ctx, "frames_wall");
+        BufferedImage img = cleanShot(ctx, "frames_wall");
         if (img == null) return;
-        // the middle of each picture is its colour; the phone photo is upright (yellow on top, magenta below)
-        check("frame_red", isColour(ctx, img, frameMid(red, 4, 16 / 9f, 0.5f), 200, 40, 40), "");
-        check("frame_green_portrait", isColour(ctx, img, frameMid(green, 3, 9 / 16f, 0.5f), 40, 180, 40), "");
-        check("frame_webp_blue", isColour(ctx, img, frameMid(blue, 9, 1, 0.5f), 40, 40, 200), "");
-        check("frame_phone_photo_upright", isColour(ctx, img, frameMid(phone, 5, 2 / 3f, 0.8f), 200, 200, 40) && isColour(ctx, img, frameMid(phone, 5, 2 / 3f, 0.2f), 200, 40, 200), "");
+        // the middle of each picture is its own colour (they glow: no shading); the phone photo is upright (yellow on top)
+        check("frame_red", isColour(ctx, img, frameMid(red, 4, 16 / 9f, 0.5f), 255, 0, 0), "");
+        check("frame_green_portrait", isColour(ctx, img, frameMid(green, 3, 9 / 16f, 0.5f), 0, 200, 0), "");
+        check("frame_webp_blue", isColour(ctx, img, frameMid(blue, 9, 1, 0.5f), 0, 0, 255), "");
+        check("frame_phone_photo_upright", isColour(ctx, img, frameMid(phone, 5, 2 / 3f, 0.8f), 255, 255, 0) && isColour(ctx, img, frameMid(phone, 5, 2 / 3f, 0.2f), 255, 0, 255), "");
         Images.Pic ph = ctx.computeOnClient(mc -> Images.anyReady("Specials/phone.jpg"));
         check("frame_phone_texture_portrait", ph != null && ph.width < ph.height, ph == null ? "none" : ph.width + "x" + ph.height);
-        // right-click on the big blue picture (the wall behind it) opens that frame's gallery
-        boolean opened = ctx.computeOnClient(mc -> {
-            Vec3 hitAt = new Vec3(13.5 + 2, base + 1 + 4.5, 10.0); // on the wall's face, inside the picture
-            var res = Tracked.useOnBigThing(mc.player, mc.level, InteractionHand.MAIN_HAND, new BlockHitResult(hitAt, Direction.NORTH, new BlockPos(15, base + 5, 10), false));
-            return res.consumesAction() && mc.gui.screen() instanceof GalleryScreen g && blue.equals(g.frameForTest());
-        });
-        check("click_big_picture_opens_its_frame", opened, "");
+        // nothing of the frame's own block shows through or round the picture: just under the picture is the frame's
+        // border (white for the blue one), and just under that the wall
+        int[] under = Checks.project(ctx, frameMid(blue, 9, 1, -0.012f), img), wall = Checks.project(ctx, frameMid(blue, 9, 1, -0.06f), img);
+        int[] uc = under == null ? new int[]{-1, -1, -1} : Checks.rgb(img, under, 1), wc = wall == null ? new int[]{-1, -1, -1} : Checks.rgb(img, wall, 1);
+        check("frame_border_is_whole", uc[0] > 150 && Math.abs(uc[0] - uc[1]) < 25 && Math.abs(uc[1] - uc[2]) < 25 && Math.abs(wc[0] - wc[1]) < 25 && wc[0] < uc[0],
+            "under the picture's middle: " + Checks.hex(uc) + " (the white border), below it: " + Checks.hex(wc) + " (the wall)");
+        // "Pictures glow" off: lit like the room (in daylight still clearly the picture)
+        ctx.runOnClient(mc -> Config.get().glowingPictures = false);
         ctx.waitTicks(10);
-        shot(ctx, "frame_gallery_for_a_frame");
-        ctx.runOnClient(mc -> mc.gui.setScreen(null));
+        BufferedImage dim = cleanShot(ctx, "frames_wall_not_glowing");
+        ctx.runOnClient(mc -> Config.get().glowingPictures = true);
+        if (dim != null) {
+            int[] px = Checks.project(ctx, frameMid(red, 4, 16 / 9f, 0.5f), dim);
+            int[] c = px == null ? new int[]{-1, -1, -1} : Checks.rgb(dim, px, 2);
+            check("frame_not_glowing_is_lit_by_the_room", c[0] > 110 && c[0] < 250 && c[1] < 60 && c[2] < 60, Checks.hex(c));
+        }
+        // a right-click on the big blue picture (the wall behind it, well away from its own block) opens that frame's
+        // gallery: with frames in your hand too, and without hanging one on top of it
+        hold(ctx, ModContent.PICTURE_FRAME_ITEM);
+        useOnGalleryWall(ctx, 16, base + 5);
+        boolean opened = ctx.computeOnClient(mc -> mc.gui.screen() instanceof GalleryScreen g && blue.equals(g.frameForTest()));
+        check("click_big_picture_opens_its_frame", opened && sp.getServer().computeOnServer(s -> s.overworld().getBlockState(new BlockPos(16, base + 5, 9)).isAir()), ctx.computeOnClient(Checks::buttons));
+        ctx.waitTicks(10);
+        uiShot(ctx, "frame_gallery_for_a_frame");
+        closeScreen(ctx);
+        hold(ctx, null);
         // the frame styles, and an empty frame
         for (int i = 0; i < 5; i++) {
             BlockPos p = placeFrame(-20 + i * 5, base + 12, 9, Direction.NORTH);
             setFrame(p, "Trip/day" + (i + 1) + ".jpg", 3, i, 0, 16 / 9f);
         }
         placeFrame(8, base + 12, 9, Direction.NORTH);
-        stand(ctx, -10, base + 14, -6, 0, 0);
+        stand(ctx, -6, base + 12, -3, 0, 0);
         ctx.waitTicks(60);
-        shot(ctx, "frame_styles");
+        cleanShot(ctx, "frame_styles");
         // a slideshow goes through its album
         BlockPos slide = placeFrame(20, base + 12, 9, Direction.NORTH);
         setFrame(slide, "Trip/day1.jpg", 3, 0, 5, 16 / 9f);
@@ -462,6 +669,7 @@ public class GalleryTheaterTests implements FabricClientGameTest {
         ctx.waitTicks(20 * 6);
         String second = FrameRenderer.SHOWING.get(slide);
         check("slideshow_moves_on", first != null && second != null && !first.equals(second) && second.startsWith("Trip/"), first + " -> " + second);
+        ctx.runOnClient(mc -> Config.get().sortNewest = true);
     }
 
     /** A point on a frame's picture: across its middle, {@code up} of the way from its bottom (0..1). */
@@ -478,8 +686,8 @@ public class GalleryTheaterTests implements FabricClientGameTest {
         int[] px = Checks.project(ctx, at, img);
         if (px == null) return false;
         int[] c = Checks.rgb(img, px, 2);
-        boolean ok = Math.abs(c[0] - r) < 70 && Math.abs(c[1] - g) < 70 && Math.abs(c[2] - b) < 70;
-        note("colour at {} (pixel {},{}): {} want ~#{}", at, px[0], px[1], Checks.hex(c), String.format("%02X%02X%02X", r, g, b));
+        boolean ok = Math.abs(c[0] - r) < 40 && Math.abs(c[1] - g) < 40 && Math.abs(c[2] - b) < 40;
+        note("colour at {} (pixel {},{}): {} want #{}", at, px[0], px[1], Checks.hex(c), String.format("%02X%02X%02X", r, g, b));
         return ok;
     }
 
@@ -492,6 +700,12 @@ public class GalleryTheaterTests implements FabricClientGameTest {
             return l;
         });
         int n = Math.min(240, names.size());
+        // (how fast the game runs here with the bare wall in view: the test machine draws slowly whatever it draws)
+        stand(ctx, 0, base + 9, -6, 180, 0);
+        ctx.waitTicks(40);
+        long tb = System.nanoTime();
+        ctx.waitTicks(100);
+        double bareSecs = (System.nanoTime() - tb) / 1e9;
         server(s -> {
             ServerLevel l = s.overworld();
             for (int i = 0; i < n; i++) {
@@ -506,7 +720,7 @@ public class GalleryTheaterTests implements FabricClientGameTest {
             && Images.frameCount() >= n && Images.queued() == 0, 1200);
         double secs = (System.nanoTime() - t0) / 1e9;
         ctx.waitTicks(20);
-        BufferedImage img = shot(ctx, "frames_many");
+        BufferedImage img = cleanShot(ctx, "frames_many");
         long ready = ctx.computeOnClient(mc -> FrameRenderer.SHOWING.keySet().stream().filter(p -> p.getZ() == -39).count());
         check("many_frames_all_show", n >= 200 && ready >= n && waited < 1200, ready + " of " + n + " in " + String.format(Locale.ROOT, "%.1f", secs) + " s");
         // the game keeps running smoothly: 100 ticks take about 5 seconds
@@ -514,7 +728,8 @@ public class GalleryTheaterTests implements FabricClientGameTest {
         ctx.waitTicks(100);
         double tickSecs = (System.nanoTime() - t1) / 1e9;
         long bytes = ctx.computeOnClient(mc -> Images.frameBytes());
-        check("many_frames_smooth", tickSecs < 6.5, String.format(Locale.ROOT, "100 ticks in %.2f s; pictures use %d MB", tickSecs, bytes >> 20));
+        check("many_frames_smooth", tickSecs < Math.max(6.0, bareSecs * 1.4 + 0.5), String.format(Locale.ROOT, "100 ticks in %.2f s with %d framed pictures in view (%.2f s with the bare wall); pictures use %d MB",
+            tickSecs, n, bareSecs, bytes >> 20));
         if (img != null) check("many_frames_picture", Checks.variety(img, 0, 0, img.getWidth(), img.getHeight()) > 60, "colours=" + Checks.variety(img, 0, 0, img.getWidth(), img.getHeight()));
     }
 
@@ -566,7 +781,24 @@ public class GalleryTheaterTests implements FabricClientGameTest {
         BlockPos sc = screen();
         ensureTheater(ctx);
         check("screen_tracked", ctx.computeOnClient(mc -> TheaterClient.get(sc) != null), "");
-        shot(ctx, "theater_idle");
+        cleanShot(ctx, "theater_idle");
+        // a right-click on the screen (anywhere on its picture) opens its controls: with something in your hand too
+        hold(ctx, ModContent.PICTURE_FRAME_ITEM);
+        stand(ctx, 5.5, base + 2, 57.5, 0, 0);
+        use(ctx, new BlockPos(5, base + 3, 61));
+        check("right_click_screen_opens_controls", ctx.computeOnClient(mc -> mc.gui.screen() instanceof ControlsScreen && Checks.buttons(mc).contains("Link speakers"))
+            && sp.getServer().computeOnServer(s -> s.overworld().getBlockState(new BlockPos(5, base + 3, 60)).isAir()), ctx.computeOnClient(Checks::buttons));
+        closeScreen(ctx);
+        // the Remote: a right-click anywhere (here: at the sky)
+        hold(ctx, ModContent.REMOTE);
+        ctx.getInput().lookAt(0f, -70f);
+        ctx.waitTicks(4);
+        ctx.getInput().pressKey(o -> o.keyUse);
+        ctx.waitTicks(6);
+        check("remote_opens_controls", ctx.computeOnClient(mc -> mc.gui.screen() instanceof ControlsScreen), ctx.computeOnClient(Checks::buttons));
+        closeScreen(ctx);
+        hold(ctx, null);
+        stand(ctx, 0, base + 6, 30, 0, 0);
         // its key opens the nearest screen's controls
         ctx.getInput().pressKey(GalleryTheaterClient.THEATER);
         ctx.waitTicks(5);
@@ -584,7 +816,7 @@ public class GalleryTheaterTests implements FabricClientGameTest {
         int u1 = p.uploads;
         check("video_pictures_flow", u1 - u0 >= 40 && u1 - u0 <= 64, (u1 - u0) + " pictures in 2 s (30 fps video)");
         check("theater_picture_size", p.textureWidth() == 1280 && p.textureHeight() == 720, p.textureWidth() + "x" + p.textureHeight());
-        BufferedImage img = shot(ctx, "theater_playing");
+        BufferedImage img = cleanShot(ctx, "theater_playing");
         if (img != null) {
             int[] c = Checks.project(ctx, Vec3.atBottomCenterOf(sc).add(0, 13.5 / 2, -0.2), img);
             check("theater_shows_the_video", c != null && Checks.variety(img, c[0] - 300, c[1] - 160, c[0] + 300, c[1] + 160) > 30,
@@ -601,7 +833,7 @@ public class GalleryTheaterTests implements FabricClientGameTest {
         double pp1 = serverPos();
         check("pause_stops", !serverPlaying() && Math.abs(pp1 - pp0) < 0.01 && p.uploads - pu0 <= 1, "pos " + pp0 + " -> " + pp1 + ", pictures +" + (p.uploads - pu0));
         check("pause_shows_that_moment", Math.abs(p.shownTime - pp1) < 0.2 && ctx.computeOnClient(mc -> Ffmpeg.running()) == 0, "shows " + p.shownTime + " at " + pp1 + ", ffmpeg running " + ctx.computeOnClient(mc -> Ffmpeg.running()));
-        shot(ctx, "theater_paused_controls");
+        uiShot(ctx, "theater_paused_controls");
         Checks.click(ctx, "▶ Play");
         ctx.waitTicks(20);
         check("resume_plays", serverPlaying() && serverPos() > pp1, serverPos());
@@ -632,11 +864,39 @@ public class GalleryTheaterTests implements FabricClientGameTest {
         ctx.getInput().pressKey(InputConstants.KEY_SPACE);
         ctx.waitTicks(4);
         check("space_plays", serverPlaying(), "");
+        // a click on the bar jumps there (the video is 24 s long: three quarters along is 18 s); dragging along it too
+        Checks.until(ctx, mc -> TheaterClient.get(sc) != null && TheaterClient.get(sc).info.duration() > 20, 100);
+        int[] bar = ctx.computeOnClient(mc -> ((ControlsScreen) mc.gui.screen()).seekBarForTest());
+        Checks.clickAt(ctx, bar[0] + (bar[1] - bar[0]) * 0.75, bar[2]);
+        ctx.waitTicks(4);
+        double clicked = serverPos();
+        Checks.drag(ctx, bar[0] + (bar[1] - bar[0]) * 0.75, bar[2], bar[0] + (bar[1] - bar[0]) * 0.25, bar[2]);
+        ctx.waitTicks(2);
+        double dragged = serverPos();
+        check("seek_bar_click_and_drag", Math.abs(clicked - 18.2) < 0.8 && Math.abs(dragged - 6.2) < 0.8, String.format(Locale.ROOT, "click at 3/4: %.2f s; dragged back to 1/4: %.2f s", clicked, dragged));
         // a jump to 15 s
         send(ctx, "seek", "", 15_000);
         ctx.waitTicks(30);
         check("seek", Math.abs(serverPos() - 16.65) < 0.6 && Math.abs(playback(ctx).shownTime - serverPos()) < 0.4,
             String.format(Locale.ROOT, "at %.2f, shows %.2f", serverPos(), playback(ctx).shownTime));
+        // the list of videos: all of it on the screen, the one playing in it; a click on another plays that one
+        Checks.click(ctx, "Videos ▴");
+        ctx.waitTicks(30);
+        int[] box = ctx.computeOnClient(mc -> ((ControlsScreen) mc.gui.screen()).listBoxForTest());
+        int[] nowRow = ctx.computeOnClient(mc -> ((ControlsScreen) mc.gui.screen()).listRowForTest("b_flash.mkv"));
+        int[] firstRow = ctx.computeOnClient(mc -> ((ControlsScreen) mc.gui.screen()).listRowForTest("a_bars.mp4"));
+        int[] sh = ctx.computeOnClient(mc -> new int[]{mc.gui.screen().width, mc.gui.screen().height});
+        check("video_list_fits_the_screen", box != null && box[0] >= 0 && box[1] >= 12 && box[2] <= sh[0] && box[3] <= sh[1] && nowRow != null && firstRow != null && firstRow[1] > box[1],
+            box == null ? "closed" : "box " + box[0] + "," + box[1] + " - " + box[2] + "," + box[3] + " on " + sh[0] + "x" + sh[1] + "; the playing video's row: " + (nowRow == null ? "not shown" : "y=" + nowRow[1]));
+        uiShot(ctx, "theater_video_list");
+        int[] rowC = ctx.computeOnClient(mc -> ((ControlsScreen) mc.gui.screen()).listRowForTest("c_short.mp4"));
+        if (rowC != null) Checks.clickAt(ctx, rowC[0], rowC[1]);
+        ctx.waitTicks(6);
+        check("video_list_click_plays", rowC != null && "c_short.mp4".equals(serverVideo()), serverVideo());
+        Checks.click(ctx, "Videos ▾");
+        ctx.waitTicks(3);
+        send(ctx, "play", "b_flash.mkv", 16_000);
+        ctx.waitTicks(20);
         // next / previous (by name: a_bars, b_flash, c_short, d_portrait, dropped_clip, e_silent, f_song)
         Checks.click(ctx, "⏭");
         ctx.waitTicks(10);
@@ -663,7 +923,7 @@ public class GalleryTheaterTests implements FabricClientGameTest {
         ctx.waitTicks(10);
         Playback pd = playback(ctx);
         check("portrait_video_upright", pd.textureHeight() > pd.textureWidth(), pd.textureWidth() + "x" + pd.textureHeight());
-        shot(ctx, "theater_portrait");
+        cleanShot(ctx, "theater_portrait");
         // repeat
         send(ctx, "mode", "", 1);
         send(ctx, "play", "c_short.mp4", 0);
@@ -681,7 +941,7 @@ public class GalleryTheaterTests implements FabricClientGameTest {
         ctx.waitTicks(50);
         Playback ps = playback(ctx);
         check("song_plays_sound_only", "audio".equals(ps.status) && ps.song() != null && ps.decoder() == null && ps.outCount() > 0, "status=" + ps.status + " outs=" + ps.outCount());
-        shot(ctx, "theater_song");
+        cleanShot(ctx, "theater_song");
         // a video without sound
         send(ctx, "play", "e_silent.webm", 0);
         ctx.waitTicks(50);
@@ -691,16 +951,26 @@ public class GalleryTheaterTests implements FabricClientGameTest {
         send(ctx, "play", "not_here.mp4", 0);
         ctx.waitTicks(10);
         check("missing_video_says_so", "missing".equals(playback(ctx).status) && playback(ctx).message.contains("not_here.mp4"), playback(ctx).message);
-        shot(ctx, "theater_missing");
+        cleanShot(ctx, "theater_missing");
         Checks.until(ctx, mc -> !"not_here.mp4".equals(TheaterClient.get(sc).screen().video), 100);
         check("missing_video_moves_on", "a_bars.mp4".equals(serverVideo()), serverVideo());
         // screen sizes
         send(ctx, "play", "a_bars.mp4", 0);
         send(ctx, "width", "", 64);
-        stand(ctx, 0, base + 18, -10, 0, 0);
-        ctx.waitTicks(30);
-        check("width_64", ctx.computeOnClient(mc -> mc.level.getBlockEntity(sc) instanceof TheaterScreenBlockEntity t && t.width == 64), "");
-        shot(ctx, "theater_width_64");
+        stand(ctx, 0, base + 17, 13, 0, 0);
+        ctx.waitTicks(40);
+        BufferedImage big = cleanShot(ctx, "theater_width_64");
+        // (64 wide and 36 tall: its corners show the video too)
+        boolean cornersLit = big != null;
+        StringBuilder corners = new StringBuilder();
+        if (big != null) for (double[] at : new double[][]{{-0.9, 0.08}, {0.9, 0.08}, {-0.9, 0.92}, {0.9, 0.92}}) {
+            Vec3 pt = sp.getServer().computeOnServer(s -> serverScreen(s).screenPoint(at[0], at[1]));
+            int[] px = Checks.project(ctx, pt, big);
+            int[] c = px == null ? new int[]{-1, -1, -1} : Checks.rgb(big, px, 3);
+            corners.append(Checks.hex(c)).append(px == null ? " (not in the picture) " : " ");
+            if (px == null || px[0] < 0 || px[1] < 0 || px[0] >= big.getWidth() || px[1] >= big.getHeight() || c[0] + c[1] + c[2] < 150) cornersLit = false;
+        }
+        check("width_64", ctx.computeOnClient(mc -> mc.level.getBlockEntity(sc) instanceof TheaterScreenBlockEntity t && t.width == 64) && cornersLit, "near its corners: " + corners);
         send(ctx, "width", "", 1000);
         check("width_clamped", sp.getServer().computeOnServer(s -> serverScreen(s).width) == TheaterScreenBlockEntity.MAX_WIDTH, "");
         send(ctx, "width", "", 24);
@@ -842,6 +1112,22 @@ public class GalleryTheaterTests implements FabricClientGameTest {
         server(s -> s.overworld().setBlock(stray, Blocks.AIR.defaultBlockState(), 3));
         ctx.waitTicks(10);
         check("broken_speaker_gone", ctx.computeOnClient(mc -> Tracked.speakersOf(mc.level, sc).size()) == speakerSpots.size(), "");
+        // a speaker placed by hand joins the screen by itself; right-clicks (still holding speakers) go through its channels
+        hold(ctx, ModContent.SPEAKER_ITEM);
+        stand(ctx, 2.5, base + 1, 40.5, 0, 60);
+        BlockPos byHand = new BlockPos(2, base, 43);
+        use(ctx, byHand.below());
+        speakerSpots.add(byHand);
+        String placed = sp.getServer().computeOnServer(s -> s.overworld().getBlockEntity(byHand) instanceof SpeakerBlockEntity sb ? "linked=" + sb.linkedTo(sc) + " channel=" + sb.channel : "no speaker");
+        List<Integer> channels = new ArrayList<>();
+        for (int i = 0; i < 3; i++) {
+            use(ctx, byHand);
+            channels.add(sp.getServer().computeOnServer(s -> s.overworld().getBlockEntity(byHand) instanceof SpeakerBlockEntity sb ? sb.channel : -1));
+        }
+        boolean nothingOnTop = sp.getServer().computeOnServer(s -> s.overworld().getBlockState(byHand.above()).isAir() && s.overworld().getBlockState(byHand.north()).isAir());
+        check("speaker_placed_by_hand_joins_and_switches_channels", placed.equals("linked=true channel=0") && channels.equals(List.of(1, 2, 0)) && nothingOnTop,
+            "placed: " + placed + "; channel after each right-click: " + channels + "; no speaker placed against it: " + nothingOnTop);
+        hold(ctx, null);
         // no speakers linked: the screen plays its own sound (from its two ends)
         server(s -> {
             for (SpeakerBlockEntity sb : Tracked.all(s.overworld(), SpeakerBlockEntity.class)) sb.link(null);
@@ -981,8 +1267,14 @@ public class GalleryTheaterTests implements FabricClientGameTest {
         ctx.waitTicks(20);
         // a new TV: nothing chosen yet
         Playback fresh = tvPlayback(ctx, 0);
-        check("tv_new_is_idle", fresh != null && "idle".equals(fresh.status) && ctx.computeOnClient(mc -> Ffmpeg.running()) == 0, fresh == null ? "no playback" : fresh.status);
-        shot(ctx, "tvs_new");
+        check("tv_new_is_idle", fresh != null && "idle".equals(fresh.status) && fresh.decoder() == null && fresh.song() == null, fresh == null ? "no playback" : fresh.status);
+        cleanShot(ctx, "tvs_new");
+        // a right-click on a TV opens its controls
+        stand(ctx, tvPos(0).getX() + 0.5, base + 1, TV_Z - 3, 0, 0);
+        use(ctx, tvPos(0));
+        check("right_click_tv_opens_its_controls", ctx.computeOnClient(mc -> mc.gui.screen() instanceof ControlsScreen && Checks.buttons(mc).contains("Folder…")), ctx.computeOnClient(Checks::buttons));
+        closeScreen(ctx);
+        stand(ctx, 0, base + 6, TV_Z - 14, 0, 0);
         // TV 0: its folder chosen through its controls (what the folder window hands back)
         ctx.setScreen(() -> new ControlsScreen(tvPos(0)));
         ctx.waitTicks(3);
@@ -1073,7 +1365,7 @@ public class GalleryTheaterTests implements FabricClientGameTest {
             return sb.toString();
         });
         check("tvs_decode_small", tex.isEmpty(), tex);
-        BufferedImage img = shot(ctx, "tvs_wall");
+        BufferedImage img = cleanShot(ctx, "tvs_wall");
         if (img != null) {
             StringBuilder wrong = new StringBuilder();
             for (int i = 0; i < Media.TV_COUNT; i++) {
@@ -1087,7 +1379,8 @@ public class GalleryTheaterTests implements FabricClientGameTest {
                     Vec3 pt = new Vec3(mid.x - at[0] * w, mid.y + at[1] * h, mid.z);
                     int[] px = Checks.project(ctx, pt, img);
                     int[] c = px == null ? new int[]{-1, -1, -1} : Checks.rgb(img, px, 1);
-                    if (Math.abs(c[0] - want[0]) > 70 || Math.abs(c[1] - want[1]) > 70 || Math.abs(c[2] - want[2]) > 70)
+                    // (a screen glows: its video's own colours, give or take what the video's encoding does to them)
+                    if (Math.abs(c[0] - want[0]) > 45 || Math.abs(c[1] - want[1]) > 45 || Math.abs(c[2] - want[2]) > 45)
                         wrong.append("tv").append(i).append(" at ").append(at[0]).append(",").append(at[1]).append(" is ").append(Checks.hex(c)).append(" not ").append(Checks.hex(want)).append("; ");
                 }
             }
@@ -1100,7 +1393,7 @@ public class GalleryTheaterTests implements FabricClientGameTest {
         Checks.until(ctx, mc -> mc.level.getBlockEntity(tvPos(4)) instanceof TvBlockEntity t && t.video.equals("2_tall.mp4"), 140);
         ctx.waitTicks(30);
         boolean tallNext = sp.getServer().computeOnServer(s -> serverTv(s, 4).video.equals("2_tall.mp4") && serverTv(s, 4).screenHeight() > serverTv(s, 4).screenWidth());
-        shot(ctx, "tvs_wall_tv4_tall");
+        cleanShot(ctx, "tvs_wall_tv4_tall");
         Checks.until(ctx, mc -> mc.level.getBlockEntity(tvPos(4)) instanceof TvBlockEntity t && t.video.equals("1_wide.mp4"), 140);
         boolean wrapped = sp.getServer().computeOnServer(s -> serverTv(s, 4).video.equals("1_wide.mp4") && serverTv(s, 4).playing);
         check("tv_plays_its_folder_round_and_round", wideFirst && tallNext && wrapped, "wide first=" + wideFirst + " then tall=" + tallNext + " back to the first=" + wrapped);
@@ -1158,7 +1451,7 @@ public class GalleryTheaterTests implements FabricClientGameTest {
         });
         // (you stand in front of TV 0's column: columns 0-2 of both rows are the nearest six; five of those decode)
         check("tvs_limit_nearest_decode", decoding.size() == 5 && decoding.stream().allMatch(i -> i % 6 <= 2) && holdPictures, "decoding " + decoding + ", all keep a picture=" + holdPictures);
-        shot(ctx, "tvs_limit_5");
+        cleanShot(ctx, "tvs_limit_5");
         ctx.runOnClient(mc -> Config.get().maxTvs = 16);
         stand(ctx, 0, base + 6, TV_Z - 14, 0, 0);
         ctx.waitTicks(60);
@@ -1226,7 +1519,7 @@ public class GalleryTheaterTests implements FabricClientGameTest {
         boolean lockedWide = sp.getServer().computeOnServer(s -> serverTv(s, 1).shape == 1 && serverTv(s, 1).screenWidth() > serverTv(s, 1).screenHeight());
         Playback p1 = tvPlayback(ctx, 1);
         check("tv_shape_locked_wide", lockedWide && p1.textureHeight() > p1.textureWidth() && ctx.computeOnClient(Checks::buttons).contains("Shape: Wide"), "texture " + p1.textureWidth() + "x" + p1.textureHeight());
-        shot(ctx, "tv_controls_locked_wide");
+        uiShot(ctx, "tv_controls_locked_wide");
         check("tv_controls_layout", ctx.computeOnClient(GalleryTheaterTests::layoutProblems).isEmpty(), ctx.computeOnClient(GalleryTheaterTests::layoutProblems));
         Checks.click(ctx, "Shape: Wide");
         ctx.waitTicks(5);
@@ -1253,7 +1546,9 @@ public class GalleryTheaterTests implements FabricClientGameTest {
         check("tv_list_shows_its_folder", listed.equals(List.of("clip.mp4", "for_tv.mp4")), listed);
         ctx.runOnClient(mc -> ((ControlsScreen) mc.gui.screen()).openListForTest());
         ctx.waitTicks(10);
-        shot(ctx, "tv_controls_list");
+        int[] tvBox = ctx.computeOnClient(mc -> ((ControlsScreen) mc.gui.screen()).listBoxForTest());
+        check("tv_list_fits_the_screen", tvBox != null && tvBox[1] >= 12 && ctx.computeOnClient(mc -> ((ControlsScreen) mc.gui.screen()).listRowForTest("clip.mp4")) != null, tvBox == null ? "closed" : "top at y=" + tvBox[1]);
+        uiShot(ctx, "tv_controls_list");
         ctx.runOnClient(mc -> mc.gui.setScreen(null));
         try {
             Files.deleteIfExists(Media.tvFolder(media, 1).resolve("for_tv.mp4"));
@@ -1268,10 +1563,11 @@ public class GalleryTheaterTests implements FabricClientGameTest {
         DropImport.last = null;
         ctx.runOnClient(mc -> dropOnWindow(mc, List.of(drop.resolve("for_tv.mp4"))));
         ctx.waitTicks(20);
-        check("tv_without_folder_takes_no_files", DropImport.last == null && !Files.exists(videos.resolve("for_tv.mp4")) && DropImport.status.contains("Choose a folder"), DropImport.status);
+        check("tv_without_folder_takes_no_files", DropImport.last == null && !Files.exists(videos.resolve("for_tv.mp4")) && DropImport.status.contains("no folder yet")
+            && ctx.computeOnClient(mc -> mc.font.width(DropImport.status) < mc.gui.screen().width - 8), DropImport.status);
         Checks.click(ctx, "▶ Play");
         ctx.waitTicks(10);
-        shot(ctx, "tv_controls_no_folder");
+        uiShot(ctx, "tv_controls_no_folder");
         // a folder that doesn't exist: nothing plays, nothing breaks
         send(ctx, lone, "folder", media.resolve("no such folder").toString(), 0);
         Checks.click(ctx, "▶ Play");
@@ -1311,7 +1607,7 @@ public class GalleryTheaterTests implements FabricClientGameTest {
         ctx.waitTicks(10);
         ctx.runOnClient(mc -> ((ControlsScreen) mc.gui.screen()).openListForTest());
         ctx.waitTicks(70);
-        shot(ctx, "ui_controls");
+        uiShot(ctx, "ui_controls");
         List<String> b = ctx.computeOnClient(Checks::buttons);
         check("controls_have_every_button", b.containsAll(List.of("⏮", "⏪ 10s", "10s ⏩", "⏭", "Done", "Link speakers", "Videos ▾", "⚙")) && (b.contains("⏸ Pause") || b.contains("▶ Play"))
             && b.stream().anyMatch(x -> x.startsWith("Volume: ")) && b.stream().anyMatch(x -> x.startsWith("Size: ")) && b.stream().anyMatch(x -> x.startsWith("End: ")), b);
@@ -1321,7 +1617,7 @@ public class GalleryTheaterTests implements FabricClientGameTest {
         Checks.click(ctx, "⚙");
         ctx.waitTicks(10);
         check("gear_opens_settings", ctx.computeOnClient(mc -> mc.gui.screen() instanceof SettingsScreen), "");
-        shot(ctx, "ui_settings");
+        uiShot(ctx, "ui_settings");
         check("settings_layout", ctx.computeOnClient(GalleryTheaterTests::layoutProblems).isEmpty(), ctx.computeOnClient(GalleryTheaterTests::layoutProblems));
         // a setting changed with its button is kept
         Checks.click(ctx, "Theater: 720p");
@@ -1344,23 +1640,23 @@ public class GalleryTheaterTests implements FabricClientGameTest {
         ctx.waitTicks(10);
         ctx.setScreen(() -> new GalleryScreen(aFrame));
         ctx.waitTicks(40);
-        shot(ctx, "ui_gallery_for_frame");
+        uiShot(ctx, "ui_gallery_for_frame");
         check("gallery_for_frame_layout", ctx.computeOnClient(mc -> Checks.buttons(mc).contains("Empty frame")) && ctx.computeOnClient(GalleryTheaterTests::layoutProblems).isEmpty(),
             ctx.computeOnClient(GalleryTheaterTests::layoutProblems));
         // a smaller window too
         ctx.getInput().resizeWindow(854, 480);
         ctx.waitTicks(20);
-        shot(ctx, "ui_gallery_small_window");
+        uiShot(ctx, "ui_gallery_small_window");
         check("gallery_layout_small", ctx.computeOnClient(mc -> mc.gui.screen() instanceof GalleryScreen) && ctx.computeOnClient(GalleryTheaterTests::layoutProblems).isEmpty(),
             ctx.computeOnClient(GalleryTheaterTests::layoutProblems));
         server(s -> s.overworld().setBlock(aFrame, Blocks.AIR.defaultBlockState(), 3));
         ctx.setScreen(() -> new ControlsScreen(sc));
         ctx.waitTicks(10);
-        shot(ctx, "ui_controls_small_window");
+        uiShot(ctx, "ui_controls_small_window");
         check("controls_layout_small", ctx.computeOnClient(GalleryTheaterTests::layoutProblems).isEmpty(), ctx.computeOnClient(GalleryTheaterTests::layoutProblems));
         ctx.setScreen(() -> new SettingsScreen(null));
         ctx.waitTicks(10);
-        shot(ctx, "ui_settings_small_window");
+        uiShot(ctx, "ui_settings_small_window");
         check("settings_layout_small", ctx.computeOnClient(GalleryTheaterTests::layoutProblems).isEmpty(), ctx.computeOnClient(GalleryTheaterTests::layoutProblems));
         ctx.getInput().resizeWindow(1280, 720);
         ctx.runOnClient(mc -> mc.gui.setScreen(null));
@@ -1409,12 +1705,45 @@ public class GalleryTheaterTests implements FabricClientGameTest {
         check("no_ffmpeg_explains", "noffmpeg".equals(p.status) && p.message.contains("Get video player"), p.message);
         ctx.setScreen(() -> new ControlsScreen(screen()));
         ctx.waitTicks(10);
-        shot(ctx, "theater_no_ffmpeg");
+        uiShot(ctx, "theater_no_ffmpeg");
         ctx.runOnClient(mc -> mc.gui.setScreen(new SettingsScreen(null)));
         ctx.waitTicks(10);
-        shot(ctx, "ui_settings_no_ffmpeg");
+        uiShot(ctx, "ui_settings_no_ffmpeg");
+        check("settings_say_the_player_is_missing", ctx.computeOnClient(GalleryTheaterTests::layoutProblems).isEmpty(), ctx.computeOnClient(GalleryTheaterTests::layoutProblems));
+        // On Windows the button is "Get video player": one click downloads ffmpeg into the game's own folder. (Tried here
+        // as if this were Windows: the real download, the real unpacking; only running an .exe isn't possible here.)
+        ctx.runOnClient(mc -> {
+            Ffmpeg.windowsForTest = true;
+            Ffmpeg.downloadStatus = "";
+            mc.gui.setScreen(new SettingsScreen(null));
+        });
+        ctx.waitTicks(10);
+        Path exe = ctx.computeOnClient(mc -> Config.dataDir().resolve("ffmpeg.exe"));
+        boolean button = ctx.computeOnClient(mc -> Checks.buttons(mc).contains("Get video player"));
+        check("windows_get_video_player_button", button && ctx.computeOnClient(GalleryTheaterTests::layoutProblems).isEmpty() && !Files.exists(exe), ctx.computeOnClient(Checks::buttons));
+        if ("1".equals(System.getenv("GT_NET"))) {
+            Checks.click(ctx, "Get video player");
+            ctx.waitTicks(10);
+            uiShot(ctx, "ui_settings_getting_player");
+            int waited = Checks.until(ctx, mc -> Ffmpeg.downloadStatus.startsWith("Done") || Ffmpeg.downloadStatus.startsWith("Failed"), 20 * 240);
+            long size = 0;
+            try {
+                size = Files.exists(exe) ? Files.size(exe) : 0;
+            } catch (Exception ignored) {
+            }
+            check("windows_get_video_player_downloads", Ffmpeg.downloadStatus.startsWith("Done") && size > 40L << 20 && Ffmpeg.bundled().equals(exe),
+                Ffmpeg.downloadStatus + " after " + waited / 20 + " s: ffmpeg.exe " + (size >> 20) + " MB in " + exe.getParent().getFileName());
+            uiShot(ctx, "ui_settings_got_player");
+            try {
+                Files.deleteIfExists(exe);
+            } catch (Exception e) {
+                note("could not remove {}: {}", exe, e.toString());
+            }
+        } else note("the real \"Get video player\" download is skipped (GT_NET isn't 1)");
         ctx.runOnClient(mc -> {
             mc.gui.setScreen(null);
+            Ffmpeg.windowsForTest = null;
+            Ffmpeg.downloadStatus = "";
             Ffmpeg.hiddenForTest = false;
             Ffmpeg.forget();
         });
@@ -1545,7 +1874,7 @@ public class GalleryTheaterTests implements FabricClientGameTest {
         send(ctx, "width", "", 40);
         send(ctx, "volume", "", 66);
         send(ctx, "mode", "", 1);
-        send(ctx, "play", "b_flash.mkv", 5000);
+        send(ctx, "play", "a_bars.mp4", 2000);
         if (tvsBuilt) {
             send(ctx, tvPos(2), "shape", "", 2);
             send(ctx, tvPos(2), "width", "", 5);
@@ -1559,21 +1888,24 @@ public class GalleryTheaterTests implements FabricClientGameTest {
         sp = save.open();
         ctx.waitTicks(60);
         String after = sp.getServer().computeOnServer(this::state);
-        check("save_reload_keeps_everything", before.equals(after) && before.contains("frames") && before.contains("speakers") && (!tvsBuilt || before.contains(Media.TV_COUNT + " tvs")),
+        check("save_reload_keeps_everything", before.equals(after) && before.contains("screen a_bars.mp4 w40 v66 m1") && before.contains("frames") && before.contains("speakers") && (!tvsBuilt || before.contains(Media.TV_COUNT + " tvs")),
             "before=[" + before + "] after=[" + after + "]");
         double posAfter = serverPos();
-        check("save_reload_movie_goes_on", posAfter >= posBefore && posAfter < posBefore + 6, String.format(Locale.ROOT, "%.1f -> %.1f", posBefore, posAfter));
+        // (mode 1: the video repeats, so where it is wraps round; what matters is that it's playing)
+        check("save_reload_movie_goes_on", serverPlaying() && "a_bars.mp4".equals(serverVideo()), String.format(Locale.ROOT, "%.1f -> %.1f, playing=%s", posBefore, posAfter, serverPlaying()));
         stand(ctx, 0, base + 6, 30, 0, 0);
         ctx.waitTicks(60);
         Playback p = playback(ctx);
-        check("save_reload_plays", p != null && p.uploads > 0, "");
-        shot(ctx, "theater_after_reload");
+        BufferedImage after40 = cleanShot(ctx, "theater_after_reload");
+        int[] mid = after40 == null ? null : Checks.project(ctx, sp.getServer().computeOnServer(s -> serverScreen(s).screenCenter()), after40);
+        int colours = mid == null ? 0 : Checks.variety(after40, mid[0] - 250, mid[1] - 140, mid[0] + 250, mid[1] + 140);
+        check("save_reload_plays", p != null && p.uploads > 0 && colours > 25, "colours on the screen: " + colours);
         if (tvsBuilt) {
             stand(ctx, 0, base + 6, TV_Z - 14, 0, 0);
             int waited = Checks.until(ctx, mc -> TheaterClient.all().stream().filter(q -> q.screen().isTv() && q.decoder() != null && q.hasPicture).count() == Media.TV_COUNT, 300);
             check("save_reload_tvs_play", waited < 300, "after " + waited + " ticks");
             ctx.waitTicks(20);
-            shot(ctx, "tvs_after_reload");
+            cleanShot(ctx, "tvs_after_reload");
         }
     }
 
@@ -1598,6 +1930,62 @@ public class GalleryTheaterTests implements FabricClientGameTest {
         }
         sb.append(tvs.size()).append(" tvs ").append(tvs);
         return sb.toString();
+    }
+
+    /** With F3 held, I and V are the game's own debug keys (F3 + I copies data, F3 + V shows the version): the mod leaves them alone. */
+    private void debugKeys(ClientGameTestContext ctx) {
+        ensureTheater(ctx);
+        closeScreen(ctx);
+        ctx.getInput().holdKey(InputConstants.KEY_F3);
+        ctx.waitTicks(2);
+        ctx.getInput().pressKey(GalleryTheaterClient.GALLERY);
+        ctx.waitTicks(4);
+        boolean gallery = ctx.computeOnClient(mc -> mc.gui.screen() != null);
+        closeScreen(ctx);
+        ctx.getInput().pressKey(GalleryTheaterClient.THEATER);
+        ctx.waitTicks(4);
+        boolean controls = ctx.computeOnClient(mc -> mc.gui.screen() != null);
+        closeScreen(ctx);
+        ctx.getInput().releaseKey(InputConstants.KEY_F3);
+        ctx.waitTicks(3);
+        // (and without F3 they work, as checked all along; once more, right after)
+        ctx.getInput().pressKey(GalleryTheaterClient.GALLERY);
+        ctx.waitTicks(4);
+        boolean after = ctx.computeOnClient(mc -> mc.gui.screen() instanceof GalleryScreen);
+        closeScreen(ctx);
+        check("debug_keys_left_alone", !gallery && !controls && after, "with F3 held: gallery opened=" + gallery + " controls opened=" + controls + "; without: gallery opened=" + after);
+    }
+
+    /** Everything can be crafted: the recipes were read by the game. */
+    private void recipes(ClientGameTestContext ctx) {
+        String all = sp.getServer().computeOnServer(s -> {
+            StringBuilder sb = new StringBuilder();
+            for (var r : s.getRecipeManager().getRecipes()) {
+                String id = r.id().toString();
+                if (id.contains("gallerytheater:")) sb.append(id).append(' ');
+            }
+            return sb.toString();
+        });
+        boolean ok = true;
+        for (String item : List.of("picture_frame", "theater_screen", "tv", "speaker", "remote")) ok &= all.contains("gallerytheater:" + item);
+        check("recipes_loaded", ok, all);
+    }
+
+    /** Nothing of the mod's went wrong quietly: no warning or error in the game's log names it (a recipe, a model, a texture, a sound...). */
+    private void logIsClean(ClientGameTestContext ctx) {
+        List<String> bad = new ArrayList<>();
+        try {
+            for (String line : Files.readAllLines(ctx.computeOnClient(mc -> mc.gameDirectory.toPath().resolve("logs").resolve("latest.log")))) {
+                if (line.contains("GT CHECK") || line.contains("GT NOTE")) continue;
+                boolean loud = line.contains("/WARN]") || line.contains("/ERROR]") || line.contains("/FATAL]");
+                String low = line.toLowerCase(Locale.ROOT);
+                // (such messages name what they're about: "gallerytheater:block/tv", "gallerytheater.mixins.json", the mod's own log)
+                if (loud && (low.contains("gallerytheater") || low.contains("gallery & theater"))) bad.add(line.length() > 220 ? line.substring(0, 220) : line);
+            }
+        } catch (Exception e) {
+            bad.add("log unreadable: " + e);
+        }
+        check("log_is_clean", bad.isEmpty(), bad.size() + " lines" + (bad.isEmpty() ? "" : ": " + bad.subList(0, Math.min(4, bad.size()))));
     }
 
     /** The system's "choose a folder" window: on the test machine there's none to show, and it must say so, not hang or crash. */

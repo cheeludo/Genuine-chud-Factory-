@@ -7,12 +7,14 @@ import net.gallerytheater.block.PictureFrameBlockEntity;
 import net.gallerytheater.client.Config;
 import net.gallerytheater.client.Folders;
 import net.gallerytheater.client.Quads;
+import net.gallerytheater.client.theater.TheaterClient;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
 import net.minecraft.client.renderer.blockentity.state.BlockEntityRenderState;
 import net.minecraft.client.renderer.feature.ModelFeatureRenderer;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.client.renderer.state.level.CameraRenderState;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.phys.Vec3;
@@ -90,37 +92,68 @@ public class FrameRenderer implements BlockEntityRenderer<PictureFrameBlockEntit
         if (p.state == Images.State.READY && p.id != null) {
             state.pic = p.id;
             state.picAspect = p.width / (float) Math.max(1, p.height);
+            if (be.aspect <= 0 && name.equals(be.image)) {
+                // the frame doesn't know its picture's shape yet (it was hung before the picture was read): it takes
+                // the picture's, and the server is told so it's kept
+                float a = Math.clamp(state.picAspect, 0.1f, 10f);
+                state.h = be.size / a;
+                tellAspect(be, a);
+            }
         } else state.loading = p.state == Images.State.LOADING;
     }
+
+    private static final java.util.Map<BlockPos, Long> TOLD = new java.util.HashMap<>();
+
+    private static void tellAspect(PictureFrameBlockEntity be, float aspect) {
+        long now = System.currentTimeMillis();
+        Long last = TOLD.get(be.getBlockPos());
+        if (last != null && now - last < 2000) return;
+        if (TOLD.size() > 4096) TOLD.clear();
+        TOLD.put(be.getBlockPos().immutable(), now);
+        TheaterClient.send(be.getBlockPos(), "frame_aspect", be.image, Math.round(aspect * 1000));
+    }
+
+    /** How far the frame's face stands off the wall (blocks). */
+    public static final float DEPTH = 1.0f / 16.0f;
 
     @Override
     public void submit(State s, PoseStack pose, SubmitNodeCollector collector, CameraRenderState camera) {
         pose.pushPose();
         pose.translate(0.5, 0.5, 0.5);
         pose.mulPose(Quads.facing(s.facing));
-        pose.translate(0, 0, 0.5 - 1.05 / 16.0);
-        final int light = Config.get().glowingPictures ? Quads.FULL_BRIGHT : s.lightCoords;
+        pose.translate(0, 0, 0.5 - DEPTH - 0.004); // (its face stands this far off the wall; its mount is behind it)
+        // the frame is lit like the room; the picture glows (its own colours, at any hour) or is lit like the room too
+        final boolean glow = Config.get().glowingPictures;
+        final int light = s.lightCoords;
         float b = s.border, W = s.w + 2 * b, H = s.h + 2 * b;
         // the whole thing stands on the block's bottom when it's bigger than a block, else it's centred
         float bottom = H >= 1 ? -0.5f : -H / 2, top = bottom + H;
         float xl = W / 2, xr = -W / 2;
         float ib = bottom + b, it = top - b, il = xl - b, ir = xr + b;
         final int style = s.style;
+        // where the picture goes (fitted inside the frame; a slideshow's other shapes get the mat round them)
+        final boolean has = s.pic != null;
+        float[] f = has ? Quads.fit(s.picAspect, s.w, s.h) : new float[]{0, 0};
+        float cx = (il + ir) / 2, cy = (ib + it) / 2;
+        final float pl = cx + f[0] / 2, pr = cx - f[0] / 2, pb = cy - f[1] / 2, pt = cy + f[1] / 2;
+        final int mat = s.empty ? 0xFF8A8A8A : 0xFF0C0C0C;
+        // everything lies in one plane, side by side (frame, lip, mat, picture): nothing to flicker from far away
         collector.submitCustomGeometry(pose, RenderTypes.entityCutout(Quads.WHITE), (p, vc) -> {
             if (style < 4) {
-                Quads.front(p, vc, xl, xr, bottom, top, 0.004f, 0, 0, 1, 1, light, FRAME[style]);
                 float lip = Math.min(b * 0.35f, 0.08f);
-                Quads.front(p, vc, il + lip, ir - lip, ib - lip, it + lip, 0.002f, 0, 0, 1, 1, light, LIP[style]);
+                Quads.ring(p, vc, xl, xr, bottom, top, il + lip, ir - lip, ib - lip, it + lip, 0, light, FRAME[style]);
+                Quads.ring(p, vc, il + lip, ir - lip, ib - lip, it + lip, il, ir, ib, it, 0, light, LIP[style]);
             }
-            // the mat behind the picture (shows round a picture of another shape in a slideshow)
-            Quads.front(p, vc, il, ir, ib, it, 0.001f, 0, 0, 1, 1, light, s.empty ? 0xFF8A8A8A : 0xFF0C0C0C);
-            Quads.back(p, vc, xl, xr, bottom, top, 1.0f / 16.0f, light, 0xFF2A2A2A);
+            if (has) Quads.ring(p, vc, il, ir, ib, it, pl, pr, pb, pt, 0, light, mat);
+            else Quads.front(p, vc, il, ir, ib, it, 0, 0, 0, 1, 1, light, mat);
+            // its thin sides and its back (it stands a little off the wall)
+            Quads.sides(p, vc, xl, xr, bottom, top, 0, DEPTH, light, style < 4 ? LIP[style] : 0xFF0C0C0C);
+            Quads.back(p, vc, xl, xr, bottom, top, DEPTH, light, 0xFF2A2A2A);
         });
-        if (s.pic != null) {
-            float[] f = Quads.fit(s.picAspect, s.w, s.h);
-            float cx = (il + ir) / 2, cy = (ib + it) / 2;
-            float pl = cx + f[0] / 2, pr = cx - f[0] / 2, pb = cy - f[1] / 2, pt = cy + f[1] / 2;
-            collector.submitCustomGeometry(pose, RenderTypes.entityCutout(s.pic), (p, vc) -> Quads.front(p, vc, pl, pr, pb, pt, 0, 0, 0, 1, 1, light, -1));
+        if (has) {
+            // (glowing: drawn like a map or a sign's text, with no shading, so the colours are the photo's own)
+            if (glow) collector.submitCustomGeometry(pose, RenderTypes.text(s.pic), (p, vc) -> Quads.front(p, vc, pl, pr, pb, pt, 0, 0, 0, 1, 1, Quads.FULL_BRIGHT, -1));
+            else collector.submitCustomGeometry(pose, RenderTypes.entityCutout(s.pic), (p, vc) -> Quads.front(p, vc, pl, pr, pb, pt, 0, 0, 0, 1, 1, light, -1));
         }
         pose.popPose();
     }

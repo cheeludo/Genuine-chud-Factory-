@@ -27,11 +27,18 @@ for b in blocks:
     w(f"{D}/loot_table/blocks/{b}.json", {"type": "minecraft:block", "pools": [{"rolls": 1, "entries": [{"type": "minecraft:item", "name": f"gallerytheater:{b}"}],
                                                                                  "conditions": [{"condition": "minecraft:survives_explosion"}]}]})
 
-w(f"{A}/models/block/picture_frame.json", panel(15, "gallerytheater:block/picture_frame", "gallerytheater:block/picture_frame_back"))
-w(f"{A}/models/block/theater_screen.json", panel(14, "gallerytheater:block/theater_screen", "gallerytheater:block/theater_screen_side"))
-# a TV's block is just its small wall mount: the picture (drawn by the mod, any shape) always covers it
-w(f"{A}/models/block/tv.json", {"textures": {"all": "gallerytheater:block/tv_mount", "particle": "gallerytheater:block/tv_mount"},
-                               "elements": [{"from": [5, 5, 14], "to": [11, 11, 16], "faces": {f: {"texture": "#all"} for f in ("north", "south", "east", "west", "up", "down")}}]})
+def mount(x0, x1, z0, texture):
+    """A small wall mount in the middle of the block's back: what the mod draws in front of it (any size, any shape) always covers it."""
+    return {"textures": {"all": texture, "particle": texture},
+            "elements": [{"from": [x0, x0, z0], "to": [x1, x1, 16], "faces": {f: {"texture": "#all"} for f in ("north", "south", "east", "west", "up", "down")}}]}
+
+# In the world a frame, a theater screen and a TV are just their mount (the mod draws the picture, standing a little
+# further off the wall); in your hand the frame and the screen are a panel with their own little picture.
+w(f"{A}/models/block/picture_frame.json", mount(6, 10, 15.5, "gallerytheater:block/picture_frame_back"))
+w(f"{A}/models/block/theater_screen.json", mount(4, 12, 14.5, "gallerytheater:block/theater_screen_side"))
+w(f"{A}/models/block/tv.json", mount(5, 11, 14.5, "gallerytheater:block/tv_mount"))
+w(f"{A}/models/item/picture_frame.json", panel(15, "gallerytheater:block/picture_frame", "gallerytheater:block/picture_frame_back"))
+w(f"{A}/models/item/theater_screen.json", panel(14, "gallerytheater:block/theater_screen", "gallerytheater:block/theater_screen_side"))
 sp = {f: {"texture": "#side", "uv": [2, 0, 14, 16]} for f in ("south", "east", "west")}
 sp["north"] = {"texture": "#front", "uv": [2, 0, 14, 16]}
 sp["up"] = {"texture": "#side", "uv": [2, 2, 14, 14]}
@@ -39,9 +46,10 @@ sp["down"] = {"texture": "#side", "uv": [2, 2, 14, 14]}
 w(f"{A}/models/block/speaker.json", {"textures": {"front": "gallerytheater:block/speaker_front", "side": "gallerytheater:block/speaker_side", "particle": "gallerytheater:block/speaker_side"},
                                     "elements": [{"from": [2, 0, 2], "to": [14, 16, 14], "faces": sp}], "display": GUI})
 
-# items: the blocks as they are, except the TV (a flat picture of one) and the remote
-for b in ("picture_frame", "theater_screen", "speaker"):
-    w(f"{A}/items/{b}.json", {"model": {"type": "minecraft:model", "model": f"gallerytheater:block/{b}"}})
+# items: the speaker as it is, the frame and the screen as panels, the TV and the remote as flat pictures
+w(f"{A}/items/speaker.json", {"model": {"type": "minecraft:model", "model": "gallerytheater:block/speaker"}})
+for b in ("picture_frame", "theater_screen"):
+    w(f"{A}/items/{b}.json", {"model": {"type": "minecraft:model", "model": f"gallerytheater:item/{b}"}})
 for i in ("tv", "remote"):
     w(f"{A}/models/item/{i}.json", {"parent": "minecraft:item/generated", "textures": {"layer0": f"gallerytheater:item/{i}"}})
     w(f"{A}/items/{i}.json", {"model": {"type": "minecraft:model", "model": f"gallerytheater:item/{i}"}})

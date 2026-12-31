@@ -1,60 +1,40 @@
 {
   "textures": {
-    "front": "gallerytheater:block/picture_frame",
-    "side": "gallerytheater:block/picture_frame_back",
+    "all": "gallerytheater:block/picture_frame_back",
     "particle": "gallerytheater:block/picture_frame_back"
   },
   "elements": [
     {
       "from": [
-        0,
-        0,
-        15
+        6,
+        6,
+        15.5
       ],
       "to": [
-        16,
-        16,
+        10,
+        10,
         16
       ],
       "faces": {
+        "north": {
+          "texture": "#all"
+        },
         "south": {
-          "texture": "#side"
+          "texture": "#all"
         },
         "east": {
-          "texture": "#side"
+          "texture": "#all"
         },
         "west": {
-          "texture": "#side"
+          "texture": "#all"
         },
         "up": {
-          "texture": "#side"
+          "texture": "#all"
         },
         "down": {
-          "texture": "#side"
-        },
-        "north": {
-          "texture": "#front"
+          "texture": "#all"
         }
       }
     }
-  ],
-  "display": {
-    "gui": {
-      "rotation": [
-        30,
-        225,
-        0
-      ],
-      "translation": [
-        0,
-        0,
-        0
-      ],
-      "scale": [
-        0.625,
-        0.625,
-        0.625
-      ]
-    }
-  }
+  ]
 }

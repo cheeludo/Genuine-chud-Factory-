@@ -1,6 +1,6 @@
 {
   "model": {
     "type": "minecraft:model",
-    "model": "gallerytheater:block/picture_frame"
+    "model": "gallerytheater:item/picture_frame"
   }
 }

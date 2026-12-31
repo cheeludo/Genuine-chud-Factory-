@@ -31,8 +31,12 @@ public final class Ffmpeg {
     }
 
     public static boolean windows() {
-        return System.getProperty("os.name", "").toLowerCase(Locale.ROOT).contains("win");
+        Boolean t = windowsForTest;
+        return t != null ? t : System.getProperty("os.name", "").toLowerCase(Locale.ROOT).contains("win");
     }
+
+    /** Tests: act as if this were (or weren't) Windows, where "Get video player" downloads ffmpeg.exe. */
+    public static volatile Boolean windowsForTest;
 
     private static String exe() {
         return windows() ? "ffmpeg.exe" : "ffmpeg";

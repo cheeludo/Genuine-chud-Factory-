@@ -28,8 +28,8 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 
 /**
  * A Speaker: plays the sound of the Theater Screen it's linked to, from where it stands, in sync with the picture.
- * Place as many as you like; each links to the nearest screen (64 blocks) when placed. Right-click: link to the nearest
- * screen again. Sneak + right-click: left / right / both channels.
+ * Place as many as you like; each links to the nearest screen (64 blocks) when placed. Right-click: the next channel
+ * (both / left / right), or, for a speaker without a screen, join the nearest one.
  */
 public class SpeakerBlock extends Block implements EntityBlock {
     public static final EnumProperty<Direction> FACING = BlockStateProperties.HORIZONTAL_FACING;
@@ -67,24 +67,27 @@ public class SpeakerBlock extends Block implements EntityBlock {
         TheaterScreenBlockEntity s = Tracked.nearestScreen(level, Vec3.atCenterOf(pos), SpeakerBlockEntity.LINK_RANGE);
         if (s != null) be.link(s.getBlockPos());
         if (placer instanceof ServerPlayer sp) sp.sendSystemMessage(Component.literal(s != null
-            ? "🔊 Speaker linked to the theater screen " + Math.round(Math.sqrt(s.getBlockPos().distSqr(pos))) + " blocks away (" + Tracked.speakersOf(level, s.getBlockPos()).size() + " speakers)"
-            : "🔊 No theater screen within " + (int) SpeakerBlockEntity.LINK_RANGE + " blocks: place one, and this speaker joins it").withColor(0xFFB8E0FF), true);
+            ? "🔊 Linked to the screen " + Math.round(Math.sqrt(s.getBlockPos().distSqr(pos))) + " blocks away (" + Tracked.speakersOf(level, s.getBlockPos()).size() + " speakers)"
+            : "🔊 No theater screen within " + (int) SpeakerBlockEntity.LINK_RANGE + " blocks yet").withColor(0xFFB8E0FF), true);
     }
 
+    /**
+     * A right-click: a speaker with no screen joins the nearest one; one that has a screen goes on to its next channel
+     * (both, left, right). No sneaking, so it works whatever you're holding.
+     */
     @Override
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
         if (level.isClientSide() || !(level.getBlockEntity(pos) instanceof SpeakerBlockEntity be)) return InteractionResult.SUCCESS;
         String msg;
-        if (player.isShiftKeyDown()) {
+        if (be.hasLiveLink()) {
             be.setChannel(be.channel + 1);
-            msg = "🔊 Speaker plays: " + SpeakerBlockEntity.CHANNELS[be.channel];
+            msg = "🔊 This speaker plays " + SpeakerBlockEntity.CHANNELS[be.channel] + " (right-click for the next)";
         } else {
             TheaterScreenBlockEntity s = Tracked.nearestScreen(level, Vec3.atCenterOf(pos), SpeakerBlockEntity.LINK_RANGE);
             if (s == null) msg = "🔊 No theater screen within " + (int) SpeakerBlockEntity.LINK_RANGE + " blocks";
             else {
                 be.link(s.getBlockPos());
-                msg = "🔊 Linked to the screen " + Math.round(Math.sqrt(s.getBlockPos().distSqr(pos))) + " blocks away (" + Tracked.speakersOf(level, s.getBlockPos()).size()
-                    + " speakers) · plays " + SpeakerBlockEntity.CHANNELS[be.channel] + " · sneak + right-click to change";
+                msg = "🔊 Linked to the screen " + Math.round(Math.sqrt(s.getBlockPos().distSqr(pos))) + " blocks away · plays " + SpeakerBlockEntity.CHANNELS[be.channel];
             }
         }
         level.playSound(null, pos, SoundEvents.STONE_BUTTON_CLICK_ON, SoundSource.BLOCKS, 0.5f, 1.3f);

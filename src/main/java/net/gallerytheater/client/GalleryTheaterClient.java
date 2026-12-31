@@ -44,9 +44,11 @@ public class GalleryTheaterClient implements ClientModInitializer {
 
         ClientTickEvents.END_CLIENT_TICK.register(mc -> {
             if (mc.player != null) {
-                while (GALLERY.consumeClick()) if (mc.gui.screen() == null) mc.gui.setScreen(new GalleryScreen(null));
+                // (with F3 held, I and V are the game's own debug keys: leave them to it)
+                boolean debugKeys = InputConstants.isKeyDown(InputConstants.KEY_F3);
+                while (GALLERY.consumeClick()) if (mc.gui.screen() == null && !debugKeys) mc.gui.setScreen(new GalleryScreen(null));
                 while (THEATER.consumeClick()) {
-                    if (mc.gui.screen() != null || mc.level == null) continue;
+                    if (mc.gui.screen() != null || mc.level == null || debugKeys) continue;
                     VideoScreenBlockEntity s = Tracked.nearestVideoScreen(mc.level, mc.player.getEyePosition(), RemoteItem.RANGE);
                     if (s != null) mc.gui.setScreen(new ControlsScreen(s.getBlockPos()));
                     else mc.player.sendSystemMessage(Component.literal("📺 No theater screen or TV within " + (int) RemoteItem.RANGE + " blocks").withColor(0xFFB8E0FF));

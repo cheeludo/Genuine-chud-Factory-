@@ -126,10 +126,13 @@ public final class Images {
         return Math.min(px, Math.max(256, q));
     }
 
+    /** Tests: pictures that were read stay "loading" while this is on (a slow disk). */
+    public static volatile boolean holdForTest;
+
     /** Render thread, every frame: uploads a few finished pictures; forgets old ones. */
     public static void pump() {
         Minecraft mc = Minecraft.getInstance();
-        for (int i = 0; i < UPLOADS_PER_FRAME; i++) {
+        for (int i = 0; i < UPLOADS_PER_FRAME && !holdForTest; i++) {
             Pic p = TO_UPLOAD.poll();
             if (p == null) break;
             NativeImage img = p.pending;

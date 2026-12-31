@@ -38,7 +38,7 @@ import java.util.concurrent.ConcurrentHashMap;
  */
 @Environment(EnvType.CLIENT)
 public class ControlsScreen extends Screen {
-    private static final int H = 96, ROW = 14, LIST_ROWS = 10;
+    private static final int H = 96, ROW = 14, MAX_LIST_ROWS = 10;
     private final BlockPos pos;
     private int W = 440, left, top;
     private Button playButton, listButton, modeButton, shapeButton;
@@ -117,6 +117,7 @@ public class ControlsScreen extends Screen {
         // from the left: the list, what happens at the end, and the size slider takes the room that's left
         listButton = addRenderableWidget(Button.builder(Component.literal(listOpen ? "Videos ▾" : "Videos ▴"), b -> {
             listOpen = !listOpen;
+            if (listOpen) showCurrentInList();
             b.setMessage(Component.literal(listOpen ? "Videos ▾" : "Videos ▴"));
         }).bounds(x, y, 56, 20).build());
         modeButton = addRenderableWidget(Button.builder(Component.literal(modeLabel()), b -> {
@@ -227,7 +228,7 @@ public class ControlsScreen extends Screen {
         }
         Path folder = Playback.folderOf(be);
         if (folder == null) {
-            DropImport.say("Choose a folder for this TV first (Folder…), or drag a whole folder onto this window");
+            DropImport.say("This TV has no folder yet: press Folder…, or drag a folder here");
             return;
         }
         // files: videos into this screen's folder (pictures into the gallery); if nothing is playing, the first new one starts
@@ -267,12 +268,13 @@ public class ControlsScreen extends Screen {
     public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
         if (super.mouseClicked(event, doubleClick)) return true;
         double mx = event.x(), my = event.y();
-        if (event.button() == 0 && duration() > 0 && mx >= barX0() - 2 && mx <= barX1() + 2 && my >= barY() - 4 && my <= barY() + 7) {
+        boolean leftButton = event.button() == InputConstants.MOUSE_BUTTON_LEFT;
+        if (leftButton && duration() > 0 && mx >= barX0() - 2 && mx <= barX1() + 2 && my >= barY() - 4 && my <= barY() + 7) {
             seeking = true;
             seekPreview = Math.clamp((mx - barX0()) / (barX1() - barX0()), 0, 1) * duration();
             return true;
         }
-        if (listOpen && event.button() == 0) {
+        if (listOpen && leftButton) {
             int i = listRowAt(mx, my);
             if (i >= 0 && i < videos.size()) {
                 send("play", videos.get(i).name(), 0);
@@ -304,7 +306,7 @@ public class ControlsScreen extends Screen {
     @Override
     public boolean mouseScrolled(double x, double y, double dx, double dy) {
         if (listOpen && dy != 0 && y < top) {
-            listScroll = Math.clamp(listScroll - (int) Math.signum(dy), 0, Math.max(0, videos.size() - LIST_ROWS));
+            listScroll = Math.clamp(listScroll - (int) Math.signum(dy), 0, Math.max(0, videos.size() - listRows()));
             return true;
         }
         return super.mouseScrolled(x, y, dx, dy);
@@ -324,13 +326,30 @@ public class ControlsScreen extends Screen {
         return super.keyPressed(event);
     }
 
+    /** How many videos the list shows at once: as many as fit above the controls (with a line for messages above it). */
+    private int listRows() {
+        return Math.clamp((top - 8 - 18 - 14) / ROW, 1, MAX_LIST_ROWS);
+    }
+
     private int listTop() {
-        return top - 8 - LIST_ROWS * ROW - 18;
+        return top - 8 - listRows() * ROW - 18;
+    }
+
+    /** Scrolls the list so the video that's playing is on it. */
+    private void showCurrentInList() {
+        VideoScreenBlockEntity be = be();
+        if (be == null) return;
+        for (int i = 0; i < videos.size(); i++) {
+            if (videos.get(i).name().equals(be.video)) {
+                if (i < listScroll || i >= listScroll + listRows()) listScroll = Math.clamp(i - listRows() / 2, 0, Math.max(0, videos.size() - listRows()));
+                return;
+            }
+        }
     }
 
     private int listRowAt(double mx, double my) {
         int y0 = listTop() + 16;
-        if (mx < left || mx > left + W || my < y0 || my >= y0 + LIST_ROWS * ROW) return -1;
+        if (mx < left || mx > left + W || my < y0 || my >= y0 + listRows() * ROW) return -1;
         return listScroll + (int) ((my - y0) / ROW);
     }
 
@@ -367,7 +386,27 @@ public class ControlsScreen extends Screen {
     /** Tests: show the video list. */
     public void openListForTest() {
         listOpen = true;
+        showCurrentInList();
         listButton.setMessage(Component.literal("Videos ▾"));
+    }
+
+    /** Tests: the list's box on the screen {x0, y0, x1, y1} (null when it's closed), and where the row of a video is (its middle). */
+    public int[] listBoxForTest() {
+        return listOpen ? new int[]{left, listTop(), left + W, top - 8} : null;
+    }
+
+    public int[] listRowForTest(String name) {
+        for (int i = 0; i < videos.size(); i++) {
+            if (!videos.get(i).name().equals(name)) continue;
+            int r = i - listScroll;
+            return listOpen && r >= 0 && r < listRows() ? new int[]{left + W / 3, listTop() + 16 + r * ROW + ROW / 2} : null;
+        }
+        return null;
+    }
+
+    /** Tests: the seek bar {x0, x1, y}. */
+    public int[] seekBarForTest() {
+        return new int[]{barX0(), barX1(), barY() + 1};
     }
 
     /** Tests: the videos listed for this screen. */
@@ -414,7 +453,7 @@ public class ControlsScreen extends Screen {
         String info;
         if (be instanceof TvBlockEntity tv) {
             Path folder = Folders.tvFolder(tv.folder);
-            info = folder == null ? "No folder yet: press Folder…, or drag a folder onto this window" : "Folder: " + folder;
+            info = folder == null ? "No folder yet: press Folder…, or drag a folder here" : "Folder: " + folder;
         } else {
             int speakers = minecraft.level == null ? 0 : Tracked.speakersOf(minecraft.level, pos).size();
             info = speakers == 0 ? "No speakers: the screen plays its own sound" : Ui.count(speakers, "speaker", "speakers")
@@ -434,13 +473,14 @@ public class ControlsScreen extends Screen {
         String head = (be.isTv() ? "This TV's videos" : "Your videos") + "  ·  " + Ui.count(videos.size(), "video", "videos") + "  ·  drop videos onto this window to add them";
         g.text(font, Ui.fit(font, head, W - 16), left + 8, y0 + 4, Ui.MUTED, false);
         if (videos.isEmpty()) {
-            String none = folder == null ? "This TV has no folder yet: press Folder…, or drag a folder onto this window" : "None yet: put videos in " + folder;
+            String none = folder == null ? "This TV has no folder yet: press Folder…, or drag a folder here" : "None yet: put videos in " + folder;
             g.text(font, Ui.fit(font, none, W - 16), left + 8, y0 + 22, Ui.TEXT, false);
             return;
         }
-        listScroll = Math.clamp(listScroll, 0, Math.max(0, videos.size() - LIST_ROWS));
+        int rows = listRows();
+        listScroll = Math.clamp(listScroll, 0, Math.max(0, videos.size() - rows));
         int hover = listRowAt(mouseX, mouseY);
-        for (int r = 0; r < LIST_ROWS; r++) {
+        for (int r = 0; r < rows; r++) {
             int i = listScroll + r;
             if (i >= videos.size()) break;
             Folders.Entry e = videos.get(i);
@@ -454,9 +494,9 @@ public class ControlsScreen extends Screen {
                 g.text(font, t, left + W - 8 - font.width(t), y + 2, Ui.MUTED, false);
             }
         }
-        if (videos.size() > LIST_ROWS) {
-            int track = LIST_ROWS * ROW, knob = Math.max(10, track * LIST_ROWS / videos.size());
-            int ky = y0 + 16 + (track - knob) * listScroll / Math.max(1, videos.size() - LIST_ROWS);
+        if (videos.size() > rows) {
+            int track = rows * ROW, knob = Math.max(10, track * rows / videos.size());
+            int ky = y0 + 16 + (track - knob) * listScroll / Math.max(1, videos.size() - rows);
             g.fill(left + W - 4, ky, left + W - 2, ky + knob, 0xC0C8CDD4);
         }
     }

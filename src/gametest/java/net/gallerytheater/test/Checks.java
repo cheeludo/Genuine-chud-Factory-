@@ -1,5 +1,6 @@
 package net.gallerytheater.test;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.gallerytheater.GalleryTheater;
 import net.minecraft.client.Minecraft;
@@ -91,16 +92,19 @@ final class Checks {
         return s.size();
     }
 
-    /** Clicks a button of the open screen by its text, with the real mouse. */
+    /** Window pixels per unit of the open screen (the mouse is moved in window pixels). */
+    private static double[] scale(ClientGameTestContext ctx) {
+        return ctx.computeOnClient(mc -> new double[]{mc.getWindow().getScreenWidth() / (double) mc.getWindow().getGuiScaledWidth(),
+            mc.getWindow().getScreenHeight() / (double) mc.getWindow().getGuiScaledHeight()});
+    }
+
+    /** Clicks a button of the open screen by its text, with the real mouse (the left button, as the game numbers it). */
     static boolean click(ClientGameTestContext ctx, String label) {
         double[] at = ctx.computeOnClient(mc -> {
             Screen s = mc.gui.screen();
             if (s == null) return null;
             for (var c : s.children()) {
-                if (c instanceof AbstractWidget w && w.getMessage().getString().equals(label) && w.active) {
-                    double g = mc.getWindow().getGuiScale();
-                    return new double[]{(w.getX() + w.getWidth() / 2.0) * g, (w.getY() + w.getHeight() / 2.0) * g};
-                }
+                if (c instanceof AbstractWidget w && w.getMessage().getString().equals(label) && w.active) return new double[]{w.getX() + w.getWidth() / 2.0, w.getY() + w.getHeight() / 2.0};
             }
             return null;
         });
@@ -108,11 +112,39 @@ final class Checks {
             note("no button \"{}\" on the screen", label);
             return false;
         }
-        ctx.getInput().setCursorPos(at[0], at[1]);
-        ctx.waitTick();
-        ctx.getInput().pressMouse(0);
-        ctx.waitTicks(2);
+        clickAt(ctx, at[0], at[1]);
         return true;
+    }
+
+    /** Clicks a spot of the open screen (in the screen's own units) with the real mouse. */
+    static void clickAt(ClientGameTestContext ctx, double x, double y) {
+        double[] g = scale(ctx);
+        ctx.getInput().setCursorPos(x * g[0], y * g[1]);
+        ctx.waitTick();
+        ctx.getInput().pressMouse(InputConstants.MOUSE_BUTTON_LEFT);
+        ctx.waitTicks(2);
+    }
+
+    /** Presses the mouse at one spot of the open screen, moves it to another, and lets go. */
+    static void drag(ClientGameTestContext ctx, double x0, double y0, double x1, double y1) {
+        double[] g = scale(ctx);
+        ctx.getInput().setCursorPos(x0 * g[0], y0 * g[1]);
+        ctx.waitTick();
+        ctx.getInput().holdMouse(InputConstants.MOUSE_BUTTON_LEFT);
+        ctx.waitTick();
+        for (int i = 1; i <= 4; i++) {
+            ctx.getInput().setCursorPos((x0 + (x1 - x0) * i / 4.0) * g[0], (y0 + (y1 - y0) * i / 4.0) * g[1]);
+            ctx.waitTick();
+        }
+        ctx.getInput().releaseMouse(InputConstants.MOUSE_BUTTON_LEFT);
+        ctx.waitTicks(2);
+    }
+
+    /** Moves the mouse out of the way (no button lit up, no tooltip), then takes a picture of the screen. */
+    static BufferedImage uiShot(ClientGameTestContext ctx, String name) {
+        ctx.getInput().setCursorPos(1, 1);
+        ctx.waitTicks(2);
+        return shot(ctx, name);
     }
 
     static List<String> buttons(Minecraft mc) {

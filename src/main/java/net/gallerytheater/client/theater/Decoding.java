@@ -58,6 +58,16 @@ public final class Decoding {
 
     public static final double MIN_LEAD = 0.2, MAX_LEAD = 8;
 
+    /**
+     * The first picture at or after a moment: videos have their pictures at whole multiples of 1/fps, and ffmpeg starts
+     * with the first one that isn't before the moment asked for. Asking for exactly that picture's time means every
+     * picture is shown at its own time (not up to a picture early).
+     */
+    public static double snap(double from, double videoFps) {
+        if (!(videoFps > 0) || !(from > 0)) return Math.max(0, from);
+        return Math.ceil(from * videoFps - 1e-3) / videoFps;
+    }
+
     /** ffmpeg's arguments for a video's pictures from a moment on: raw RGBA frames of w x h at a steady rate. */
     public static List<String> videoArgs(Path f, double from, int w, int h, double fps, int threads, boolean gpu, boolean single) {
         List<String> a = new ArrayList<>(List.of("-hide_banner", "-loglevel", "error", "-nostdin"));

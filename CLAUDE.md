@@ -29,3 +29,11 @@ looked at before a jar is released; make the tests stricter whenever something s
   distance) comes from the sound event in sounds.json (stream_8 .. stream_160), not from the volume.
 - At most 8 streaming sounds play at once: the mod uses at most 6 (TheaterClient.MAX_SOUNDS).
 - GUI screens are about 427x240 at the default scale (also on big monitors): layouts must fit that.
+- Mouse buttons are SDL's: left 1, middle 2, right 3 (`InputConstants.MOUSE_BUTTON_LEFT`), not GLFW's 0 / 2 / 1. The
+  test API's `pressMouse` takes the same numbers. (The first in-game run had every click handler comparing with 0:
+  the tests click with the real mouse now, and place / right-click blocks like a player.)
+- `RenderTypes.entityCutout` shades by the way a quad faces (a red picture came out #BC0607): pictures and screens that
+  glow are drawn with `RenderTypes.text` (like maps: the texture's own colours); frames and bezels stay entityCutout.
+- `Options.hideGui` is gone: test pictures for pixel checks are taken as a spectator (no hand, no hotbar).
+- With F3 held, letters are the game's debug keys (they're KeyMappings in the DEBUG category): the mod ignores its own
+  keys then.

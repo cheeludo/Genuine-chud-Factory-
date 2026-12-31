@@ -3,6 +3,7 @@ package net.gallerytheater.block;
 import net.gallerytheater.Tracked;
 import net.gallerytheater.net.Network;
 import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.LivingEntity;
@@ -33,8 +34,24 @@ public class PictureFrameBlock extends WallPanelBlock {
         super.setPlacedBy(level, pos, state, placer, stack);
         if (!level.isClientSide() && placer instanceof ServerPlayer sp && level.getBlockEntity(pos) instanceof PictureFrameBlockEntity be) {
             Network.Choice c = Network.CHOICES.get(sp.getUUID());
-            if (c != null) be.set(c.image(), c.size(), c.style(), c.slideSec(), c.aspect());
+            if (c != null) {
+                be.set(c.image(), c.size(), c.style(), c.slideSec(), c.aspect());
+                if (!c.next().isEmpty()) {
+                    // the frame after this one gets the picture after this one
+                    Network.Choice then = c.following();
+                    Network.CHOICES.put(sp.getUUID(), then);
+                    sp.sendSystemMessage(Component.literal("🖼 Next frame: " + shortName(then.image())).withColor(0xFFB8E0FF), true);
+                }
+            }
         }
+    }
+
+    /** A picture's name without its folder and ending, cut short (for a line above the hotbar). */
+    static String shortName(String image) {
+        String n = image.substring(image.lastIndexOf('/') + 1);
+        int dot = n.lastIndexOf('.');
+        if (dot > 0) n = n.substring(0, dot);
+        return n.length() > 40 ? n.substring(0, 39) + "…" : n;
     }
 
     @Override

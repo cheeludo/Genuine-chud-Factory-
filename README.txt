@@ -7,8 +7,8 @@ WHAT'S IN IT
 - Theater Screen: a giant screen (4 to 96 blocks wide) that plays the videos in your videos folder,
   with sound.
 - Speaker: for the theater. Place as many as you like; each one plays the theater's sound from where
-  it stands, in sync with the picture. Sneak + right-click a speaker to make it play the left
-  channel, the right channel or both.
+  it stands, in sync with the picture. Right-click a speaker to switch it between both channels,
+  the left one and the right one.
 - TV: a small screen (1 to 32 blocks) with its own folder of videos and its own built-in speakers.
   Place as many as you like; they all play at the same time, round and round through their folders.
   A TV takes the shape of its video: wide for wide videos, tall for phone videos.
@@ -28,6 +28,14 @@ KEYS (change them in Options > Controls > Key Binds > Gallery & Theater)
 - I: open the gallery (click a picture, then place a Picture Frame to hang it)
 - V: the controls of the nearest theater screen or TV
 - Right-click a frame, a screen or a TV (or anywhere on a big picture) to change it.
+
+HANGING LOTS OF PICTURES
+Press I, click the first picture, close the gallery, and place Picture Frames one after another:
+each new frame shows the next picture after the one you clicked, so a whole folder goes up as fast
+as you can place frames. ("Auto-next" in the gallery turns that off: then every frame shows the
+picture you clicked.) In the gallery: type to search, "By name / Newest first" sorts, "View" makes
+the pictures there smaller (more at once) or larger, and the bottom row sets the frame's width,
+its style and a slideshow.
 
 CONTROLS (theater and TVs)
 ⏮ previous   ⏪ 10s back   ⏸ pause / ▶ play   10s ⏩ forward   ⏭ next

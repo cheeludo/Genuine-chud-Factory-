@@ -104,6 +104,7 @@ jobs:
         if: ${{ inputs.stage == 'full' && env.BUILD_RC == '0' }}
         env:
           GT_SECTIONS: ${{ inputs.sections }}
+          GT_NET: '1' # (the settings' "Get video player" button is pressed for real)
         run: |
           rc=0
           xvfb-run -a -s "-screen 0 1280x720x24" timeout 4200 ./gradlew --no-daemon runClientGameTest --stacktrace > game.log 2>&1 || rc=$?

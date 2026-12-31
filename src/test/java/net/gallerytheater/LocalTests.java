@@ -161,7 +161,7 @@ public class LocalTests {
         MediaInfo none = MediaInfo.parse("garbage");
         check("probe garbage", !none.video() && !none.audio() && none.duration() == 0, none);
         MediaInfo h = MediaInfo.parse("  Duration: 01:45:10.50, start: 0\n  Stream #0:0(eng): Video: hevc (Main 10), yuv420p10le(tv, bt2020nc/bt2020/smpte2084), 3840x2160 [SAR 1:1 DAR 16:9], 23.98 fps, 23.98 tbr, 1k tbn (default)\n  Stream #0:1(eng): Audio: eac3, 48000 Hz, 5.1(side), fltp, 640 kb/s\n");
-        check("probe 4k movie", h.width() == 3840 && h.height() == 2160 && Math.abs(h.fps() - 23.98) < 0.001 && Math.abs(h.duration() - 6310.5) < 0.01, h);
+        check("probe 4k movie", h.width() == 3840 && h.height() == 2160 && Math.abs(h.fps() - 24000 / 1001.0) < 1e-9 && Math.abs(h.duration() - 6310.5) < 0.01, h);
         MediaInfo hex = MediaInfo.parse("  Duration: 00:00:05.00\n  Stream #0:0: Video: h264 (avc1 / 0x31637661), yuv420p, 1920x1080, 25 fps\n");
         check("probe ignores codec tags like 0x3163", hex.width() == 1920 && hex.height() == 1080, hex);
     }
@@ -527,6 +527,41 @@ public class LocalTests {
                 size[0] == 240 && size[1] == 426 && Decoding.threads(info, true) == 1 && got >= 40 && got <= 50 && took > 0 && took < (gpu ? 10 : 1.5),
                 size[0] + "x" + size[1] + ", " + got + " pictures in 2 s, the first after " + String.format(Locale.ROOT, "%.2f", took) + " s");
             waitDead(p4);
+        }
+        // a start is asked for on one of the video's own pictures, so every picture is shown at its own time
+        check("starts are asked for on the video's pictures", Decoding.snap(3.01, 30) == Math.ceil(3.01 * 30 - 1e-3) / 30 && Math.abs(Decoding.snap(3.01, 30) - 3.0333333) < 1e-6
+            && Decoding.snap(3.0, 30) == 3.0 && Decoding.snap(0, 30) == 0 && Decoding.snap(-2, 30) == 0 && Decoding.snap(2.5, 0) == 2.5
+            && Math.abs(Decoding.snap(600.0, MediaInfo.exact(29.97)) - 17983 * 1001 / 30000.0) < 1e-9, Decoding.snap(3.01, 30) + " " + Decoding.snap(600.0, MediaInfo.exact(29.97)));
+        check("TV frame rates are the exact ones", Math.abs(MediaInfo.exact(29.97) - 30000 / 1001.0) < 1e-12 && Math.abs(MediaInfo.exact(23.98) - 24000 / 1001.0) < 1e-12
+            && Math.abs(MediaInfo.exact(59.94) - 60000 / 1001.0) < 1e-12 && MediaInfo.exact(30) == 30 && MediaInfo.exact(25) == 25 && MediaInfo.exact(24) == 24 && MediaInfo.exact(29.5) == 29.5,
+            MediaInfo.exact(29.97) + " " + MediaInfo.exact(23.98));
+        {
+            // asked for a moment between two pictures: the first picture is the next one of the video, at its own time
+            double from = Decoding.snap(3.01, 30);
+            long t6 = System.nanoTime();
+            java.util.function.DoubleSupplier c6 = () -> from + (System.nanoTime() - t6) / 1e9 - 0.5;
+            Process p6 = ff(Decoding.videoArgs(MEDIA.resolve("flash.mkv"), from, 320, 180, 30, 0, false, false));
+            VideoDecoder d6 = new VideoDecoder(p6, p6.getInputStream(), 320, 180, 30, from, c6, false);
+            List<double[]> got6 = new ArrayList<>();
+            long until = System.nanoTime() + 3_000_000_000L;
+            while (System.nanoTime() < until && got6.size() < 40) {
+                VideoDecoder.Frame f = d6.take();
+                if (f != null) {
+                    got6.add(new double[]{f.time, f.midBrightness});
+                    d6.recycle(f);
+                }
+                Thread.sleep(4);
+            }
+            d6.close();
+            int wrong6 = 0;
+            for (double[] g : got6) {
+                double frac = g[0] - Math.floor(g[0] + 1e-9);
+                if ((g[1] > 128) != (frac < 0.0667 - 1e-6) || Math.abs(g[0] * 30 - Math.round(g[0] * 30)) > 1e-6) wrong6++;
+            }
+            // (the first three pictures of each second are white: 3.0333 and 3.0667 still are, 3.1 is black)
+            check("a start between two pictures begins with the next one, at its own time", got6.size() >= 30 && wrong6 == 0 && Math.abs(got6.get(0)[0] - 3.0333333) < 1e-6 && got6.get(0)[1] > 128
+                && got6.get(1)[1] > 128 && got6.get(2)[1] < 128, got6.size() + " pictures, wrong " + wrong6 + ", first " + (got6.isEmpty() ? "none" : got6.get(0)[0] + " brightness " + got6.get(0)[1]));
+            waitDead(p6);
         }
         // how far ahead a start is asked for: what the last one took, and a little more
         check("a start is asked for a little ahead", Decoding.lead(-1) == 0.2 && Decoding.lead(0) == 0.2 && Decoding.lead(0.05) == 0.2 && Math.abs(Decoding.lead(0.4) - 0.6) < 1e-9

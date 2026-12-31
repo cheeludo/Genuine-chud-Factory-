@@ -57,7 +57,7 @@ fabricApi {
 tasks.matching { it.name == "runClientGameTest" }.configureEach {
 	jvmArgs("-Dfabric.client.gametest.disableNetworkSynchronizer=true")
 	maxHeapSize = "4g"
-	for (v in ["GT_SECTIONS", "GT_MODS", "GT_WAV", "GT_BACKEND", "LD_LIBRARY_PATH", "ALSOFT_CONF", "ALSOFT_DRIVERS"]) {
+	for (v in ["GT_SECTIONS", "GT_MODS", "GT_WAV", "GT_BACKEND", "GT_NET", "LD_LIBRARY_PATH", "ALSOFT_CONF", "ALSOFT_DRIVERS"]) {
 		if (System.getenv(v)) environment(v, System.getenv(v))
 	}
 	if (System.getenv("GT_BACKEND")) jvmArgs("-Dorg.lwjgl.util.Debug=true")

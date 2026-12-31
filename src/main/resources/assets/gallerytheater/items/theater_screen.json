@@ -1,6 +1,6 @@
 {
   "model": {
     "type": "minecraft:model",
-    "model": "gallerytheater:block/theater_screen"
+    "model": "gallerytheater:item/theater_screen"
   }
 }
