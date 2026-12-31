@@ -37,3 +37,5 @@ looked at before a jar is released; make the tests stricter whenever something s
 - `Options.hideGui` is gone: test pictures for pixel checks are taken as a spectator (no hand, no hotbar).
 - With F3 held, letters are the game's debug keys (they're KeyMappings in the DEBUG category): the mod ignores its own
   keys then.
+- Iris 1.11.7 has I (its shader list): the gallery's key is U. Only the run with mods=sodium+iris could tell (the keys
+  check compares with every key mapping in the game it runs in): a release needs that run too, not just the plain one.

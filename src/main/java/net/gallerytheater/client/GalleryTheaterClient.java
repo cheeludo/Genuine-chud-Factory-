@@ -39,12 +39,13 @@ public class GalleryTheaterClient implements ClientModInitializer {
         Tracked.openScreen = pos -> Minecraft.getInstance().gui.setScreen(new ControlsScreen(pos));
 
         KeyMapping.Category cat = KeyMapping.Category.register(ModContent.id("main"));
-        GALLERY = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.gallerytheater.gallery", InputConstants.KEY_I, cat));
+        // (U and V: free in the game itself, and with Sodium and Iris, whose shader list has I)
+        GALLERY = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.gallerytheater.gallery", InputConstants.KEY_U, cat));
         THEATER = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.gallerytheater.theater", InputConstants.KEY_V, cat));
 
         ClientTickEvents.END_CLIENT_TICK.register(mc -> {
             if (mc.player != null) {
-                // (with F3 held, I and V are the game's own debug keys: leave them to it)
+                // (with F3 held, letters are the game's own debug keys: leave them to it)
                 boolean debugKeys = InputConstants.isKeyDown(InputConstants.KEY_F3);
                 while (GALLERY.consumeClick()) if (mc.gui.screen() == null && !debugKeys) mc.gui.setScreen(new GalleryScreen(null));
                 while (THEATER.consumeClick()) {

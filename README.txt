@@ -25,12 +25,12 @@ Pictures go to the gallery, videos go to the theater's folder (or the TV's, if i
 open). A dropped folder becomes an album.
 
 KEYS (change them in Options > Controls > Key Binds > Gallery & Theater)
-- I: open the gallery (click a picture, then place a Picture Frame to hang it)
+- U: open the gallery (click a picture, then place a Picture Frame to hang it)
 - V: the controls of the nearest theater screen or TV
 - Right-click a frame, a screen or a TV (or anywhere on a big picture) to change it.
 
 HANGING LOTS OF PICTURES
-Press I, click the first picture, close the gallery, and place Picture Frames one after another:
+Press U, click the first picture, close the gallery, and place Picture Frames one after another:
 each new frame shows the next picture after the one you clicked, so a whole folder goes up as fast
 as you can place frames. ("Auto-next" in the gallery turns that off: then every frame shows the
 picture you clicked.) In the gallery: type to search, "By name / Newest first" sorts, "View" makes

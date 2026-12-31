@@ -31,7 +31,7 @@ import java.util.Locale;
 
 /**
  * The gallery: every picture in your gallery folder as a grid you can scroll and search. Drop pictures onto the
- * window to add them. Opened from a frame, a click puts the picture in that frame; opened with the key (I), it picks the
+ * window to add them. Opened from a frame, a click puts the picture in that frame; opened with the key (U), it picks the
  * picture for the next frame you place. Size, frame style and slideshow are at the bottom.
  */
 @Environment(EnvType.CLIENT)

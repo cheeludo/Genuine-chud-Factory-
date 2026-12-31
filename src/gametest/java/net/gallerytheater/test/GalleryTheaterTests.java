@@ -204,7 +204,7 @@ public class GalleryTheaterTests implements FabricClientGameTest {
         String clash = ctx.computeOnClient(mc -> {
             StringBuilder sb = new StringBuilder();
             Set<String> taken = Set.of("key.keyboard.g", "key.keyboard.h", "key.keyboard.j", "key.keyboard.k", "key.keyboard.m", "key.keyboard.b", "key.keyboard.n",
-                "key.keyboard.r", "key.keyboard.o");
+                "key.keyboard.r", "key.keyboard.o", "key.keyboard.i");
             for (KeyMapping mine : List.of(GalleryTheaterClient.GALLERY, GalleryTheaterClient.THEATER)) {
                 if (taken.contains(mine.getDefaultKey().getName())) sb.append(mine.getName()).append(" uses a key another mod has; ");
                 for (KeyMapping other : mc.options.keyMappings) {
@@ -214,6 +214,12 @@ public class GalleryTheaterTests implements FabricClientGameTest {
             }
             return sb.toString();
         });
+        // (for the record: the keys the other mods in this run take)
+        if (mods != null && !mods.isBlank()) note("other mods' keys: {}", ctx.computeOnClient(mc -> {
+            StringBuilder sb = new StringBuilder();
+            for (KeyMapping k : mc.options.keyMappings) if (!k.getName().startsWith("key.")) sb.append(k.getName()).append('=').append(k.getDefaultKey().getName()).append(' ');
+            return sb.toString();
+        }));
         check("keys_free", clash.isEmpty(), clash.isEmpty() ? ctx.computeOnClient(mc -> GalleryTheaterClient.GALLERY.getDefaultKey().getName() + " " + GalleryTheaterClient.THEATER.getDefaultKey().getName()) : clash);
     }
 
@@ -519,7 +525,7 @@ public class GalleryTheaterTests implements FabricClientGameTest {
             Config.get().sortNewest = false; // (by name: day1, day2, ...)
             Config.get().autoNext = true;
         });
-        // ---- hanging pictures the way a player does: pick one in the gallery (I), then place frames on a wall
+        // ---- hanging pictures the way a player does: pick one in the gallery (its key), then place frames on a wall
         boolean picked = pickInGallery(ctx, "Trip", 0);
         String sel = picked ? ctx.computeOnClient(mc -> ((GalleryScreen) mc.gui.screen()).selectedForTest()) : "";
         uiShot(ctx, "gallery_picked_for_next_frame");
@@ -1932,7 +1938,7 @@ public class GalleryTheaterTests implements FabricClientGameTest {
         return sb.toString();
     }
 
-    /** With F3 held, I and V are the game's own debug keys (F3 + I copies data, F3 + V shows the version): the mod leaves them alone. */
+    /** With F3 held, letters are the game's own debug keys (F3 + V shows the version, say): the mod leaves its own alone then. */
     private void debugKeys(ClientGameTestContext ctx) {
         ensureTheater(ctx);
         closeScreen(ctx);

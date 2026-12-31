@@ -3,7 +3,8 @@
 A Fabric mod for Minecraft 26.3.
 
 - **Picture Frames** that show your own pictures (1 to 48 blocks wide, five frame styles, slideshows). Drag pictures
-  from your file manager onto the game window to add them; the gallery screen handles thousands of them.
+  from your file manager onto the game window to add them; the gallery screen handles thousands of them. Pick one,
+  then place frames in a row: each shows the next picture, so a whole folder goes up quickly.
 - A **Theater Screen** (4 to 96 blocks wide) that plays the videos in a folder you choose, with previous / back 10 s /
   pause / forward 10 s / next, a seek bar, volume, and next / repeat / stop at the end.
 - **Speakers** for the theater: as many as you like, each playing its sound from where it stands, in sync with the
