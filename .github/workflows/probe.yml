@@ -15,6 +15,10 @@ on:
         description: "javap flags"
         required: false
         default: "-p"
+      lines:
+        description: "most lines printed per class"
+        required: false
+        default: "1500"
 
 permissions:
   contents: write
@@ -35,6 +39,7 @@ jobs:
           CLASSES: ${{ inputs.classes }}
           GREP: ${{ inputs.grep }}
           FLAGS: ${{ inputs.flags }}
+          LINES: ${{ inputs.lines }}
         run: |
           JARS=$(find ~/.gradle .gradle -name "*.jar" \( -path "*minecraft*" -o -path "*fabric-api*" -o -path "*fabric-*" -o -path "*mojang*" -o -path "*lwjgl*" \) 2>/dev/null | grep -v sources | sort -u)
           CP=$(echo "$JARS" | tr '\n' ':')
@@ -43,7 +48,7 @@ jobs:
             if [ -n "$GREP" ]; then
               for j in $JARS; do unzip -l "$j" 2>/dev/null | awk '{print $4}' | grep -E "$GREP" | sed "s#^#$(basename $j): #"; done | sort -u | head -400
             fi
-            for c in $CLASSES; do echo "===== $c"; javap $FLAGS -cp "$CP" "$c" 2>&1 | head -1500; done
+            for c in $CLASSES; do echo "===== $c"; javap $FLAGS -cp "$CP" "$c" 2>&1 | head -n "$LINES"; done
           } > probe.txt
           wc -l probe.txt; head -c 60000 probe.txt
       - name: publish to the results-probe branch
