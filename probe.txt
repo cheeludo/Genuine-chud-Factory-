@@ -1,0 +1,1077 @@
+== jars ==
+.gradle/loom-cache/minecraftMaven/net/minecraft/minecraft-merged-7e9a32a5b8/26.3/minecraft-merged-7e9a32a5b8-26.3.jar
+/home/runner/.gradle/caches/fabric-loom/26.3/minecraft-client.jar
+/home/runner/.gradle/caches/fabric-loom/26.3/minecraft-extracted_server.jar
+/home/runner/.gradle/caches/fabric-loom/26.3/minecraft-merged.jar
+/home/runner/.gradle/caches/fabric-loom/26.3/minecraft-server.jar
+/home/runner/.gradle/caches/fabric-loom/minecraftMaven/net/minecraft/minecraft-merged-deobf/26.3/minecraft-merged-deobf-26.3.jar
+/home/runner/.gradle/caches/modules-2/files-2.1/net.fabricmc.fabric-api/fabric-client-gametest-api-v1/6.0.8+4be74c3f5d/8e7f6093950eb25e02ec35be8de49778f8b209fa/fabric-client-gametest-api-v1-6.0.8+4be74c3f5d.jar
+fabric-client-gametest-api-v1-6.0.8+4be74c3f5d.jar: net/fabricmc/fabric/api/client/gametest/
+fabric-client-gametest-api-v1-6.0.8+4be74c3f5d.jar: net/fabricmc/fabric/api/client/gametest/v1/
+fabric-client-gametest-api-v1-6.0.8+4be74c3f5d.jar: net/fabricmc/fabric/api/client/gametest/v1/FabricClientGameTest.class
+fabric-client-gametest-api-v1-6.0.8+4be74c3f5d.jar: net/fabricmc/fabric/api/client/gametest/v1/TestInput.class
+fabric-client-gametest-api-v1-6.0.8+4be74c3f5d.jar: net/fabricmc/fabric/api/client/gametest/v1/context/
+fabric-client-gametest-api-v1-6.0.8+4be74c3f5d.jar: net/fabricmc/fabric/api/client/gametest/v1/context/ClientGameTestContext.class
+fabric-client-gametest-api-v1-6.0.8+4be74c3f5d.jar: net/fabricmc/fabric/api/client/gametest/v1/context/TestDedicatedServerConnection.class
+fabric-client-gametest-api-v1-6.0.8+4be74c3f5d.jar: net/fabricmc/fabric/api/client/gametest/v1/context/TestDedicatedServerContext.class
+fabric-client-gametest-api-v1-6.0.8+4be74c3f5d.jar: net/fabricmc/fabric/api/client/gametest/v1/context/TestServerConnection.class
+fabric-client-gametest-api-v1-6.0.8+4be74c3f5d.jar: net/fabricmc/fabric/api/client/gametest/v1/context/TestServerContext.class
+fabric-client-gametest-api-v1-6.0.8+4be74c3f5d.jar: net/fabricmc/fabric/api/client/gametest/v1/context/TestSingleplayerContext.class
+fabric-client-gametest-api-v1-6.0.8+4be74c3f5d.jar: net/fabricmc/fabric/api/client/gametest/v1/context/package-info.class
+fabric-client-gametest-api-v1-6.0.8+4be74c3f5d.jar: net/fabricmc/fabric/api/client/gametest/v1/package-info.class
+fabric-client-gametest-api-v1-6.0.8+4be74c3f5d.jar: net/fabricmc/fabric/api/client/gametest/v1/screenshot/
+fabric-client-gametest-api-v1-6.0.8+4be74c3f5d.jar: net/fabricmc/fabric/api/client/gametest/v1/screenshot/TestScreenshotCommonOptions.class
+fabric-client-gametest-api-v1-6.0.8+4be74c3f5d.jar: net/fabricmc/fabric/api/client/gametest/v1/screenshot/TestScreenshotComparisonAlgorithm$RawImage.class
+fabric-client-gametest-api-v1-6.0.8+4be74c3f5d.jar: net/fabricmc/fabric/api/client/gametest/v1/screenshot/TestScreenshotComparisonAlgorithm.class
+fabric-client-gametest-api-v1-6.0.8+4be74c3f5d.jar: net/fabricmc/fabric/api/client/gametest/v1/screenshot/TestScreenshotComparisonOptions.class
+fabric-client-gametest-api-v1-6.0.8+4be74c3f5d.jar: net/fabricmc/fabric/api/client/gametest/v1/screenshot/TestScreenshotOptions.class
+fabric-client-gametest-api-v1-6.0.8+4be74c3f5d.jar: net/fabricmc/fabric/api/client/gametest/v1/screenshot/package-info.class
+fabric-client-gametest-api-v1-6.0.8+4be74c3f5d.jar: net/fabricmc/fabric/api/client/gametest/v1/world/
+fabric-client-gametest-api-v1-6.0.8+4be74c3f5d.jar: net/fabricmc/fabric/api/client/gametest/v1/world/TestWorldBuilder.class
+fabric-client-gametest-api-v1-6.0.8+4be74c3f5d.jar: net/fabricmc/fabric/api/client/gametest/v1/world/TestWorldSave.class
+fabric-client-gametest-api-v1-6.0.8+4be74c3f5d.jar: net/fabricmc/fabric/api/client/gametest/v1/world/package-info.class
+fabric-client-gametest-api-v1-6.0.8+4be74c3f5d.jar: net/fabricmc/fabric/impl/client/gametest/
+fabric-client-gametest-api-v1-6.0.8+4be74c3f5d.jar: net/fabricmc/fabric/impl/client/gametest/ClientGameTestMixinConfigPlugin.class
+fabric-client-gametest-api-v1-6.0.8+4be74c3f5d.jar: net/fabricmc/fabric/impl/client/gametest/FabricClientGameTestImpl.class
+fabric-client-gametest-api-v1-6.0.8+4be74c3f5d.jar: net/fabricmc/fabric/impl/client/gametest/FabricClientGameTestRunner.class
+fabric-client-gametest-api-v1-6.0.8+4be74c3f5d.jar: net/fabricmc/fabric/impl/client/gametest/TestInputImpl$1.class
+fabric-client-gametest-api-v1-6.0.8+4be74c3f5d.jar: net/fabricmc/fabric/impl/client/gametest/TestInputImpl.class
+fabric-client-gametest-api-v1-6.0.8+4be74c3f5d.jar: net/fabricmc/fabric/impl/client/gametest/TestSystemProperties.class
+fabric-client-gametest-api-v1-6.0.8+4be74c3f5d.jar: net/fabricmc/fabric/impl/client/gametest/context/
+fabric-client-gametest-api-v1-6.0.8+4be74c3f5d.jar: net/fabricmc/fabric/impl/client/gametest/context/ClientGameTestContextImpl$1.class
+fabric-client-gametest-api-v1-6.0.8+4be74c3f5d.jar: net/fabricmc/fabric/impl/client/gametest/context/ClientGameTestContextImpl$2.class
+fabric-client-gametest-api-v1-6.0.8+4be74c3f5d.jar: net/fabricmc/fabric/impl/client/gametest/context/ClientGameTestContextImpl.class
+fabric-client-gametest-api-v1-6.0.8+4be74c3f5d.jar: net/fabricmc/fabric/impl/client/gametest/context/TestDedicatedServerConnectionImpl.class
+fabric-client-gametest-api-v1-6.0.8+4be74c3f5d.jar: net/fabricmc/fabric/impl/client/gametest/context/TestDedicatedServerContextImpl.class
+fabric-client-gametest-api-v1-6.0.8+4be74c3f5d.jar: net/fabricmc/fabric/impl/client/gametest/context/TestServerConnectionImpl.class
+fabric-client-gametest-api-v1-6.0.8+4be74c3f5d.jar: net/fabricmc/fabric/impl/client/gametest/context/TestServerContextImpl.class
+fabric-client-gametest-api-v1-6.0.8+4be74c3f5d.jar: net/fabricmc/fabric/impl/client/gametest/context/TestSingleplayerContextImpl.class
+fabric-client-gametest-api-v1-6.0.8+4be74c3f5d.jar: net/fabricmc/fabric/impl/client/gametest/context/package-info.class
+fabric-client-gametest-api-v1-6.0.8+4be74c3f5d.jar: net/fabricmc/fabric/impl/client/gametest/package-info.class
+fabric-client-gametest-api-v1-6.0.8+4be74c3f5d.jar: net/fabricmc/fabric/impl/client/gametest/screenshot/
+fabric-client-gametest-api-v1-6.0.8+4be74c3f5d.jar: net/fabricmc/fabric/impl/client/gametest/screenshot/NativeImageHooks.class
+fabric-client-gametest-api-v1-6.0.8+4be74c3f5d.jar: net/fabricmc/fabric/impl/client/gametest/screenshot/TestScreenshotCommonOptionsImpl.class
+fabric-client-gametest-api-v1-6.0.8+4be74c3f5d.jar: net/fabricmc/fabric/impl/client/gametest/screenshot/TestScreenshotComparisonAlgorithms$Exact.class
+fabric-client-gametest-api-v1-6.0.8+4be74c3f5d.jar: net/fabricmc/fabric/impl/client/gametest/screenshot/TestScreenshotComparisonAlgorithms$MeanSquaredDifference.class
+fabric-client-gametest-api-v1-6.0.8+4be74c3f5d.jar: net/fabricmc/fabric/impl/client/gametest/screenshot/TestScreenshotComparisonAlgorithms$PositionPredicate.class
+fabric-client-gametest-api-v1-6.0.8+4be74c3f5d.jar: net/fabricmc/fabric/impl/client/gametest/screenshot/TestScreenshotComparisonAlgorithms$RawImageImpl.class
+fabric-client-gametest-api-v1-6.0.8+4be74c3f5d.jar: net/fabricmc/fabric/impl/client/gametest/screenshot/TestScreenshotComparisonAlgorithms.class
+fabric-client-gametest-api-v1-6.0.8+4be74c3f5d.jar: net/fabricmc/fabric/impl/client/gametest/screenshot/TestScreenshotComparisonOptionsImpl.class
+fabric-client-gametest-api-v1-6.0.8+4be74c3f5d.jar: net/fabricmc/fabric/impl/client/gametest/screenshot/TestScreenshotOptionsImpl.class
+fabric-client-gametest-api-v1-6.0.8+4be74c3f5d.jar: net/fabricmc/fabric/impl/client/gametest/screenshot/package-info.class
+fabric-client-gametest-api-v1-6.0.8+4be74c3f5d.jar: net/fabricmc/fabric/impl/client/gametest/threading/
+fabric-client-gametest-api-v1-6.0.8+4be74c3f5d.jar: net/fabricmc/fabric/impl/client/gametest/threading/ThreadingImpl.class
+fabric-client-gametest-api-v1-6.0.8+4be74c3f5d.jar: net/fabricmc/fabric/impl/client/gametest/threading/package-info.class
+fabric-client-gametest-api-v1-6.0.8+4be74c3f5d.jar: net/fabricmc/fabric/impl/client/gametest/util/
+fabric-client-gametest-api-v1-6.0.8+4be74c3f5d.jar: net/fabricmc/fabric/impl/client/gametest/util/ClientGameTestImpl.class
+fabric-client-gametest-api-v1-6.0.8+4be74c3f5d.jar: net/fabricmc/fabric/impl/client/gametest/util/DedicatedServerImplUtil.class
+fabric-client-gametest-api-v1-6.0.8+4be74c3f5d.jar: net/fabricmc/fabric/impl/client/gametest/util/GameTestSyncPayload.class
+fabric-client-gametest-api-v1-6.0.8+4be74c3f5d.jar: net/fabricmc/fabric/impl/client/gametest/util/WindowHooks.class
+fabric-client-gametest-api-v1-6.0.8+4be74c3f5d.jar: net/fabricmc/fabric/impl/client/gametest/util/package-info.class
+fabric-client-gametest-api-v1-6.0.8+4be74c3f5d.jar: net/fabricmc/fabric/impl/client/gametest/world/
+fabric-client-gametest-api-v1-6.0.8+4be74c3f5d.jar: net/fabricmc/fabric/impl/client/gametest/world/TestWorldBuilderImpl.class
+fabric-client-gametest-api-v1-6.0.8+4be74c3f5d.jar: net/fabricmc/fabric/impl/client/gametest/world/TestWorldSaveImpl.class
+fabric-client-gametest-api-v1-6.0.8+4be74c3f5d.jar: net/fabricmc/fabric/impl/client/gametest/world/package-info.class
+fabric-client-gametest-api-v1-6.0.8+4be74c3f5d.jar: net/fabricmc/fabric/mixin/client/gametest/
+fabric-client-gametest-api-v1-6.0.8+4be74c3f5d.jar: net/fabricmc/fabric/mixin/client/gametest/ClientChunkCacheAccessor.class
+fabric-client-gametest-api-v1-6.0.8+4be74c3f5d.jar: net/fabricmc/fabric/mixin/client/gametest/ClientChunkCacheStorageAccessor.class
+fabric-client-gametest-api-v1-6.0.8+4be74c3f5d.jar: net/fabricmc/fabric/mixin/client/gametest/ClientLevelAccessor.class
+fabric-client-gametest-api-v1-6.0.8+4be74c3f5d.jar: net/fabricmc/fabric/mixin/client/gametest/gui/
+fabric-client-gametest-api-v1-6.0.8+4be74c3f5d.jar: net/fabricmc/fabric/mixin/client/gametest/gui/CycleButtonAccessor.class
+fabric-client-gametest-api-v1-6.0.8+4be74c3f5d.jar: net/fabricmc/fabric/mixin/client/gametest/gui/ScreenAccessor.class
+fabric-client-gametest-api-v1-6.0.8+4be74c3f5d.jar: net/fabricmc/fabric/mixin/client/gametest/gui/ScreenMixin.class
+fabric-client-gametest-api-v1-6.0.8+4be74c3f5d.jar: net/fabricmc/fabric/mixin/client/gametest/gui/package-info.class
+fabric-client-gametest-api-v1-6.0.8+4be74c3f5d.jar: net/fabricmc/fabric/mixin/client/gametest/input/
+fabric-client-gametest-api-v1-6.0.8+4be74c3f5d.jar: net/fabricmc/fabric/mixin/client/gametest/input/GlCommandEncoderMixin.class
+fabric-client-gametest-api-v1-6.0.8+4be74c3f5d.jar: net/fabricmc/fabric/mixin/client/gametest/input/InputConstantsMixin.class
+fabric-client-gametest-api-v1-6.0.8+4be74c3f5d.jar: net/fabricmc/fabric/mixin/client/gametest/input/KeyMappingAccessor.class
+fabric-client-gametest-api-v1-6.0.8+4be74c3f5d.jar: net/fabricmc/fabric/mixin/client/gametest/input/KeyboardHandlerAccessor.class
+fabric-client-gametest-api-v1-6.0.8+4be74c3f5d.jar: net/fabricmc/fabric/mixin/client/gametest/input/MouseHandlerAccessor.class
+fabric-client-gametest-api-v1-6.0.8+4be74c3f5d.jar: net/fabricmc/fabric/mixin/client/gametest/input/SDLEventHandlerMixin.class
+fabric-client-gametest-api-v1-6.0.8+4be74c3f5d.jar: net/fabricmc/fabric/mixin/client/gametest/input/VulkanGpuSurfaceMixin.class
+fabric-client-gametest-api-v1-6.0.8+4be74c3f5d.jar: net/fabricmc/fabric/mixin/client/gametest/input/WindowMixin.class
+fabric-client-gametest-api-v1-6.0.8+4be74c3f5d.jar: net/fabricmc/fabric/mixin/client/gametest/input/package-info.class
+fabric-client-gametest-api-v1-6.0.8+4be74c3f5d.jar: net/fabricmc/fabric/mixin/client/gametest/lifecycle/
+fabric-client-gametest-api-v1-6.0.8+4be74c3f5d.jar: net/fabricmc/fabric/mixin/client/gametest/lifecycle/DedicatedServerMixin.class
+fabric-client-gametest-api-v1-6.0.8+4be74c3f5d.jar: net/fabricmc/fabric/mixin/client/gametest/lifecycle/MinecraftMixin.class
+fabric-client-gametest-api-v1-6.0.8+4be74c3f5d.jar: net/fabricmc/fabric/mixin/client/gametest/lifecycle/OptionsAccessor.class
+fabric-client-gametest-api-v1-6.0.8+4be74c3f5d.jar: net/fabricmc/fabric/mixin/client/gametest/lifecycle/OptionsMixin.class
+fabric-client-gametest-api-v1-6.0.8+4be74c3f5d.jar: net/fabricmc/fabric/mixin/client/gametest/lifecycle/package-info.class
+fabric-client-gametest-api-v1-6.0.8+4be74c3f5d.jar: net/fabricmc/fabric/mixin/client/gametest/package-info.class
+fabric-client-gametest-api-v1-6.0.8+4be74c3f5d.jar: net/fabricmc/fabric/mixin/client/gametest/screenshot/
+fabric-client-gametest-api-v1-6.0.8+4be74c3f5d.jar: net/fabricmc/fabric/mixin/client/gametest/screenshot/DeltaTrackerDefaultValueAccessor.class
+fabric-client-gametest-api-v1-6.0.8+4be74c3f5d.jar: net/fabricmc/fabric/mixin/client/gametest/screenshot/NativeImageMixin$1.class
+fabric-client-gametest-api-v1-6.0.8+4be74c3f5d.jar: net/fabricmc/fabric/mixin/client/gametest/screenshot/NativeImageMixin.class
+fabric-client-gametest-api-v1-6.0.8+4be74c3f5d.jar: net/fabricmc/fabric/mixin/client/gametest/screenshot/package-info.class
+fabric-client-gametest-api-v1-6.0.8+4be74c3f5d.jar: net/fabricmc/fabric/mixin/client/gametest/threading/
+fabric-client-gametest-api-v1-6.0.8+4be74c3f5d.jar: net/fabricmc/fabric/mixin/client/gametest/threading/MainMixin.class
+fabric-client-gametest-api-v1-6.0.8+4be74c3f5d.jar: net/fabricmc/fabric/mixin/client/gametest/threading/MinecraftMixin.class
+fabric-client-gametest-api-v1-6.0.8+4be74c3f5d.jar: net/fabricmc/fabric/mixin/client/gametest/threading/MinecraftServerMixin.class
+fabric-client-gametest-api-v1-6.0.8+4be74c3f5d.jar: net/fabricmc/fabric/mixin/client/gametest/threading/package-info.class
+fabric-client-gametest-api-v1-6.0.8+4be74c3f5d.jar: net/fabricmc/fabric/mixin/client/gametest/world/
+fabric-client-gametest-api-v1-6.0.8+4be74c3f5d.jar: net/fabricmc/fabric/mixin/client/gametest/world/CreateWorldScreenMixin.class
+fabric-client-gametest-api-v1-6.0.8+4be74c3f5d.jar: net/fabricmc/fabric/mixin/client/gametest/world/GameRulesAccessor.class
+fabric-client-gametest-api-v1-6.0.8+4be74c3f5d.jar: net/fabricmc/fabric/mixin/client/gametest/world/package-info.class
+===== net.fabricmc.fabric.impl.client.gametest.TestInputImpl
+Compiled from "TestInputImpl.java"
+public final class net.fabricmc.fabric.impl.client.gametest.TestInputImpl implements net.fabricmc.fabric.api.client.gametest.v1.TestInput {
+  private static final java.util.Set<com.mojang.blaze3d.platform.InputConstants$Key> KEYS_DOWN;
+
+  private static final boolean IS_MACOS;
+
+  private final net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext context;
+
+  public net.fabricmc.fabric.impl.client.gametest.TestInputImpl(net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext);
+    Code:
+         0: aload_0
+         1: invokespecial #1                  // Method java/lang/Object."<init>":()V
+         4: aload_0
+         5: aload_1
+         6: putfield      #7                  // Field context:Lnet/fabricmc/fabric/api/client/gametest/v1/context/ClientGameTestContext;
+         9: return
+
+  public static boolean isKeyDown(int);
+    Code:
+         0: getstatic     #13                 // Field KEYS_DOWN:Ljava/util/Set;
+         3: getstatic     #17                 // Field com/mojang/blaze3d/platform/InputConstants$Type.KEYBOARD:Lcom/mojang/blaze3d/platform/InputConstants$Type;
+         6: iload_0
+         7: invokevirtual #23                 // Method com/mojang/blaze3d/platform/InputConstants$Type.getOrCreate:(I)Lcom/mojang/blaze3d/platform/InputConstants$Key;
+        10: invokeinterface #27,  2           // InterfaceMethod java/util/Set.contains:(Ljava/lang/Object;)Z
+        15: ireturn
+
+  public void clearKeysDown();
+    Code:
+         0: new           #33                 // class java/util/ArrayList
+         3: dup
+         4: getstatic     #13                 // Field KEYS_DOWN:Ljava/util/Set;
+         7: invokespecial #35                 // Method java/util/ArrayList."<init>":(Ljava/util/Collection;)V
+        10: invokevirtual #38                 // Method java/util/ArrayList.iterator:()Ljava/util/Iterator;
+        13: astore_1
+        14: aload_1
+        15: invokeinterface #42,  1           // InterfaceMethod java/util/Iterator.hasNext:()Z
+        20: ifeq          41
+        23: aload_1
+        24: invokeinterface #48,  1           // InterfaceMethod java/util/Iterator.next:()Ljava/lang/Object;
+        29: checkcast     #52                 // class com/mojang/blaze3d/platform/InputConstants$Key
+        32: astore_2
+        33: aload_0
+        34: aload_2
+        35: invokevirtual #54                 // Method releaseKey:(Lcom/mojang/blaze3d/platform/InputConstants$Key;)V
+        38: goto          14
+        41: return
+
+  public void holdKey(net.minecraft.client.KeyMapping);
+    Code:
+         0: ldc           #58                 // String holdKey
+         2: invokestatic  #60                 // Method net/fabricmc/fabric/impl/client/gametest/threading/ThreadingImpl.checkOnGametestThread:(Ljava/lang/String;)V
+         5: aload_1
+         6: ldc           #66                 // String keyMapping
+         8: invokestatic  #68                 // Method com/google/common/base/Preconditions.checkNotNull:(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
+        11: pop
+        12: aload_0
+        13: aload_1
+        14: ldc           #74                 // String hold
+        16: invokestatic  #76                 // Method getBoundKey:(Lnet/minecraft/client/KeyMapping;Ljava/lang/String;)Lcom/mojang/blaze3d/platform/InputConstants$Key;
+        19: invokevirtual #80                 // Method holdKey:(Lcom/mojang/blaze3d/platform/InputConstants$Key;)V
+        22: return
+
+  public void holdKey(java.util.function.Function<net.minecraft.client.Options, net.minecraft.client.KeyMapping>);
+    Code:
+         0: ldc           #58                 // String holdKey
+         2: invokestatic  #60                 // Method net/fabricmc/fabric/impl/client/gametest/threading/ThreadingImpl.checkOnGametestThread:(Ljava/lang/String;)V
+         5: aload_1
+         6: ldc           #82                 // String keyMappingGetter
+         8: invokestatic  #68                 // Method com/google/common/base/Preconditions.checkNotNull:(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
+        11: pop
+        12: aload_0
+        13: getfield      #7                  // Field context:Lnet/fabricmc/fabric/api/client/gametest/v1/context/ClientGameTestContext;
+        16: aload_1
+        17: invokedynamic #84,  0             // InvokeDynamic #0:apply:(Ljava/util/function/Function;)Lorg/apache/commons/lang3/function/FailableFunction;
+        22: invokeinterface #88,  2           // InterfaceMethod net/fabricmc/fabric/api/client/gametest/v1/context/ClientGameTestContext.computeOnClient:(Lorg/apache/commons/lang3/function/FailableFunction;)Ljava/lang/Object;
+        27: checkcast     #94                 // class net/minecraft/client/KeyMapping
+        30: astore_2
+        31: aload_0
+        32: aload_2
+        33: invokevirtual #96                 // Method holdKey:(Lnet/minecraft/client/KeyMapping;)V
+        36: return
+
+  public void holdKey(com.mojang.blaze3d.platform.InputConstants$Key);
+    Code:
+         0: ldc           #58                 // String holdKey
+         2: invokestatic  #60                 // Method net/fabricmc/fabric/impl/client/gametest/threading/ThreadingImpl.checkOnGametestThread:(Ljava/lang/String;)V
+         5: aload_1
+         6: ldc           #99                 // String key
+         8: invokestatic  #68                 // Method com/google/common/base/Preconditions.checkNotNull:(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
+        11: pop
+        12: getstatic     #13                 // Field KEYS_DOWN:Ljava/util/Set;
+        15: aload_1
+        16: invokeinterface #101,  2          // InterfaceMethod java/util/Set.add:(Ljava/lang/Object;)Z
+        21: ifeq          39
+        24: aload_0
+        25: getfield      #7                  // Field context:Lnet/fabricmc/fabric/api/client/gametest/v1/context/ClientGameTestContext;
+        28: aload_1
+        29: invokedynamic #104,  0            // InvokeDynamic #1:accept:(Lcom/mojang/blaze3d/platform/InputConstants$Key;)Lorg/apache/commons/lang3/function/FailableConsumer;
+        34: invokeinterface #108,  2          // InterfaceMethod net/fabricmc/fabric/api/client/gametest/v1/context/ClientGameTestContext.runOnClient:(Lorg/apache/commons/lang3/function/FailableConsumer;)V
+        39: return
+
+  public void holdKey(int);
+    Code:
+         0: ldc           #58                 // String holdKey
+         2: invokestatic  #60                 // Method net/fabricmc/fabric/impl/client/gametest/threading/ThreadingImpl.checkOnGametestThread:(Ljava/lang/String;)V
+         5: aload_0
+         6: getstatic     #17                 // Field com/mojang/blaze3d/platform/InputConstants$Type.KEYBOARD:Lcom/mojang/blaze3d/platform/InputConstants$Type;
+         9: iload_1
+        10: invokevirtual #23                 // Method com/mojang/blaze3d/platform/InputConstants$Type.getOrCreate:(I)Lcom/mojang/blaze3d/platform/InputConstants$Key;
+        13: invokevirtual #80                 // Method holdKey:(Lcom/mojang/blaze3d/platform/InputConstants$Key;)V
+        16: return
+
+  public void holdMouse(int);
+    Code:
+         0: ldc           #112                // String holdMouse
+         2: invokestatic  #60                 // Method net/fabricmc/fabric/impl/client/gametest/threading/ThreadingImpl.checkOnGametestThread:(Ljava/lang/String;)V
+         5: aload_0
+         6: getstatic     #114                // Field com/mojang/blaze3d/platform/InputConstants$Type.MOUSE:Lcom/mojang/blaze3d/platform/InputConstants$Type;
+         9: iload_1
+        10: invokevirtual #23                 // Method com/mojang/blaze3d/platform/InputConstants$Type.getOrCreate:(I)Lcom/mojang/blaze3d/platform/InputConstants$Key;
+        13: invokevirtual #80                 // Method holdKey:(Lcom/mojang/blaze3d/platform/InputConstants$Key;)V
+        16: return
+
+  public void holdControl();
+    Code:
+         0: ldc           #117                // String holdControl
+         2: invokestatic  #60                 // Method net/fabricmc/fabric/impl/client/gametest/threading/ThreadingImpl.checkOnGametestThread:(Ljava/lang/String;)V
+         5: aload_0
+         6: getstatic     #119                // Field IS_MACOS:Z
+         9: ifeq          18
+        12: sipush        227
+        15: goto          21
+        18: sipush        224
+        21: invokevirtual #125                // Method holdKey:(I)V
+        24: return
+
+  public void holdShift();
+    Code:
+         0: ldc           #128                // String holdShift
+         2: invokestatic  #60                 // Method net/fabricmc/fabric/impl/client/gametest/threading/ThreadingImpl.checkOnGametestThread:(Ljava/lang/String;)V
+         5: aload_0
+         6: sipush        225
+         9: invokevirtual #125                // Method holdKey:(I)V
+        12: return
+
+  public void holdAlt();
+    Code:
+         0: ldc           #130                // String holdAlt
+         2: invokestatic  #60                 // Method net/fabricmc/fabric/impl/client/gametest/threading/ThreadingImpl.checkOnGametestThread:(Ljava/lang/String;)V
+         5: aload_0
+         6: sipush        226
+         9: invokevirtual #125                // Method holdKey:(I)V
+        12: return
+
+  public void releaseKey(net.minecraft.client.KeyMapping);
+    Code:
+         0: ldc           #132                // String releaseKey
+         2: invokestatic  #60                 // Method net/fabricmc/fabric/impl/client/gametest/threading/ThreadingImpl.checkOnGametestThread:(Ljava/lang/String;)V
+         5: aload_1
+         6: ldc           #66                 // String keyMapping
+         8: invokestatic  #68                 // Method com/google/common/base/Preconditions.checkNotNull:(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
+        11: pop
+        12: aload_0
+        13: aload_1
+        14: ldc           #133                // String release
+        16: invokestatic  #76                 // Method getBoundKey:(Lnet/minecraft/client/KeyMapping;Ljava/lang/String;)Lcom/mojang/blaze3d/platform/InputConstants$Key;
+        19: invokevirtual #54                 // Method releaseKey:(Lcom/mojang/blaze3d/platform/InputConstants$Key;)V
+        22: return
+
+  public void releaseKey(java.util.function.Function<net.minecraft.client.Options, net.minecraft.client.KeyMapping>);
+    Code:
+         0: ldc           #132                // String releaseKey
+         2: invokestatic  #60                 // Method net/fabricmc/fabric/impl/client/gametest/threading/ThreadingImpl.checkOnGametestThread:(Ljava/lang/String;)V
+         5: aload_1
+         6: ldc           #82                 // String keyMappingGetter
+         8: invokestatic  #68                 // Method com/google/common/base/Preconditions.checkNotNull:(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
+        11: pop
+        12: aload_0
+        13: getfield      #7                  // Field context:Lnet/fabricmc/fabric/api/client/gametest/v1/context/ClientGameTestContext;
+        16: aload_1
+        17: invokedynamic #135,  0            // InvokeDynamic #2:apply:(Ljava/util/function/Function;)Lorg/apache/commons/lang3/function/FailableFunction;
+        22: invokeinterface #88,  2           // InterfaceMethod net/fabricmc/fabric/api/client/gametest/v1/context/ClientGameTestContext.computeOnClient:(Lorg/apache/commons/lang3/function/FailableFunction;)Ljava/lang/Object;
+        27: checkcast     #94                 // class net/minecraft/client/KeyMapping
+        30: astore_2
+        31: aload_0
+        32: aload_2
+        33: invokevirtual #136                // Method releaseKey:(Lnet/minecraft/client/KeyMapping;)V
+        36: return
+
+  public void releaseKey(com.mojang.blaze3d.platform.InputConstants$Key);
+    Code:
+         0: ldc           #132                // String releaseKey
+         2: invokestatic  #60                 // Method net/fabricmc/fabric/impl/client/gametest/threading/ThreadingImpl.checkOnGametestThread:(Ljava/lang/String;)V
+         5: aload_1
+         6: ldc           #99                 // String key
+         8: invokestatic  #68                 // Method com/google/common/base/Preconditions.checkNotNull:(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
+        11: pop
+        12: getstatic     #13                 // Field KEYS_DOWN:Ljava/util/Set;
+        15: aload_1
+        16: invokeinterface #138,  2          // InterfaceMethod java/util/Set.remove:(Ljava/lang/Object;)Z
+        21: ifeq          39
+        24: aload_0
+        25: getfield      #7                  // Field context:Lnet/fabricmc/fabric/api/client/gametest/v1/context/ClientGameTestContext;
+        28: aload_1
+        29: invokedynamic #141,  0            // InvokeDynamic #3:accept:(Lcom/mojang/blaze3d/platform/InputConstants$Key;)Lorg/apache/commons/lang3/function/FailableConsumer;
+        34: invokeinterface #108,  2          // InterfaceMethod net/fabricmc/fabric/api/client/gametest/v1/context/ClientGameTestContext.runOnClient:(Lorg/apache/commons/lang3/function/FailableConsumer;)V
+        39: return
+
+  public void releaseKey(int);
+    Code:
+         0: ldc           #132                // String releaseKey
+         2: invokestatic  #60                 // Method net/fabricmc/fabric/impl/client/gametest/threading/ThreadingImpl.checkOnGametestThread:(Ljava/lang/String;)V
+         5: aload_0
+         6: getstatic     #17                 // Field com/mojang/blaze3d/platform/InputConstants$Type.KEYBOARD:Lcom/mojang/blaze3d/platform/InputConstants$Type;
+         9: iload_1
+        10: invokevirtual #23                 // Method com/mojang/blaze3d/platform/InputConstants$Type.getOrCreate:(I)Lcom/mojang/blaze3d/platform/InputConstants$Key;
+        13: invokevirtual #54                 // Method releaseKey:(Lcom/mojang/blaze3d/platform/InputConstants$Key;)V
+        16: return
+
+  public void releaseMouse(int);
+    Code:
+         0: ldc           #142                // String releaseMouse
+         2: invokestatic  #60                 // Method net/fabricmc/fabric/impl/client/gametest/threading/ThreadingImpl.checkOnGametestThread:(Ljava/lang/String;)V
+         5: aload_0
+         6: getstatic     #114                // Field com/mojang/blaze3d/platform/InputConstants$Type.MOUSE:Lcom/mojang/blaze3d/platform/InputConstants$Type;
+         9: iload_1
+        10: invokevirtual #23                 // Method com/mojang/blaze3d/platform/InputConstants$Type.getOrCreate:(I)Lcom/mojang/blaze3d/platform/InputConstants$Key;
+        13: invokevirtual #54                 // Method releaseKey:(Lcom/mojang/blaze3d/platform/InputConstants$Key;)V
+        16: return
+
+  public void releaseControl();
+    Code:
+         0: ldc           #144                // String releaseControl
+         2: invokestatic  #60                 // Method net/fabricmc/fabric/impl/client/gametest/threading/ThreadingImpl.checkOnGametestThread:(Ljava/lang/String;)V
+         5: aload_0
+         6: getstatic     #119                // Field IS_MACOS:Z
+         9: ifeq          18
+        12: sipush        227
+        15: goto          21
+        18: sipush        224
+        21: invokevirtual #146                // Method releaseKey:(I)V
+        24: return
+
+  public void releaseShift();
+    Code:
+         0: ldc           #148                // String releaseShift
+         2: invokestatic  #60                 // Method net/fabricmc/fabric/impl/client/gametest/threading/ThreadingImpl.checkOnGametestThread:(Ljava/lang/String;)V
+         5: aload_0
+         6: sipush        225
+         9: invokevirtual #146                // Method releaseKey:(I)V
+        12: return
+
+  public void releaseAlt();
+    Code:
+         0: ldc           #150                // String releaseAlt
+         2: invokestatic  #60                 // Method net/fabricmc/fabric/impl/client/gametest/threading/ThreadingImpl.checkOnGametestThread:(Ljava/lang/String;)V
+         5: aload_0
+         6: sipush        226
+         9: invokevirtual #146                // Method releaseKey:(I)V
+        12: return
+
+  private static void pressOrReleaseKey(net.minecraft.client.Minecraft, com.mojang.blaze3d.platform.InputConstants$Key, int);
+    Code:
+         0: getstatic     #152                // Field net/fabricmc/fabric/impl/client/gametest/TestInputImpl$1.$SwitchMap$com$mojang$blaze3d$platform$InputConstants$Type:[I
+         3: aload_1
+         4: invokevirtual #158                // Method com/mojang/blaze3d/platform/InputConstants$Key.getType:()Lcom/mojang/blaze3d/platform/InputConstants$Type;
+         7: invokevirtual #162                // Method com/mojang/blaze3d/platform/InputConstants$Type.ordinal:()I
+        10: iaload
+        11: lookupswitch  { // 2
+                       1: 36
+                       2: 80
+                 default: 112
+            }
+        36: aload_0
+        37: getfield      #166                // Field net/minecraft/client/Minecraft.keyboardHandler:Lnet/minecraft/client/KeyboardHandler;
+        40: checkcast     #172                // class net/fabricmc/fabric/mixin/client/gametest/input/KeyboardHandlerAccessor
+        43: aload_0
+        44: invokevirtual #174                // Method net/minecraft/client/Minecraft.getWindow:()Lcom/mojang/blaze3d/platform/Window;
+        47: invokevirtual #178                // Method com/mojang/blaze3d/platform/Window.handle:()J
+        50: iload_2
+        51: new           #184                // class net/minecraft/client/input/KeyEvent
+        54: dup
+        55: aload_1
+        56: invokevirtual #186                // Method com/mojang/blaze3d/platform/InputConstants$Key.getValue:()I
+        59: aload_1
+        60: invokevirtual #186                // Method com/mojang/blaze3d/platform/InputConstants$Key.getValue:()I
+        63: iconst_0
+        64: iconst_0
+        65: invokestatic  #189                // Method org/lwjgl/sdl/SDLKeyboard.SDL_GetKeyFromScancode:(ISZ)I
+        68: iconst_0
+        69: invokespecial #195                // Method net/minecraft/client/input/KeyEvent."<init>":(III)V
+        72: invokeinterface #198,  5          // InterfaceMethod net/fabricmc/fabric/mixin/client/gametest/input/KeyboardHandlerAccessor.invokeKeyPress:(JILnet/minecraft/client/input/KeyEvent;)V
+        77: goto          112
+        80: aload_0
+        81: getfield      #202                // Field net/minecraft/client/Minecraft.mouseHandler:Lnet/minecraft/client/MouseHandler;
+        84: checkcast     #206                // class net/fabricmc/fabric/mixin/client/gametest/input/MouseHandlerAccessor
+        87: aload_0
+        88: invokevirtual #174                // Method net/minecraft/client/Minecraft.getWindow:()Lcom/mojang/blaze3d/platform/Window;
+        91: invokevirtual #178                // Method com/mojang/blaze3d/platform/Window.handle:()J
+        94: new           #208                // class net/minecraft/client/input/MouseButtonInfo
+        97: dup
+        98: aload_1
+        99: invokevirtual #186                // Method com/mojang/blaze3d/platform/InputConstants$Key.getValue:()I
+       102: iconst_0
+       103: invokespecial #210                // Method net/minecraft/client/input/MouseButtonInfo."<init>":(II)V
+       106: iload_2
+       107: invokeinterface #213,  5          // InterfaceMethod net/fabricmc/fabric/mixin/client/gametest/input/MouseHandlerAccessor.invokeOnButton:(JLnet/minecraft/client/input/MouseButtonInfo;I)V
+       112: return
+
+  public void pressKey(net.minecraft.client.KeyMapping);
+    Code:
+         0: ldc           #217                // String pressKey
+         2: invokestatic  #60                 // Method net/fabricmc/fabric/impl/client/gametest/threading/ThreadingImpl.checkOnGametestThread:(Ljava/lang/String;)V
+         5: aload_1
+         6: ldc           #66                 // String keyMapping
+         8: invokestatic  #68                 // Method com/google/common/base/Preconditions.checkNotNull:(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
+        11: pop
+        12: aload_0
+        13: aload_1
+        14: ldc           #219                // String press
+        16: invokestatic  #76                 // Method getBoundKey:(Lnet/minecraft/client/KeyMapping;Ljava/lang/String;)Lcom/mojang/blaze3d/platform/InputConstants$Key;
+        19: invokevirtual #221                // Method pressKey:(Lcom/mojang/blaze3d/platform/InputConstants$Key;)V
+        22: return
+
+  public void pressKey(java.util.function.Function<net.minecraft.client.Options, net.minecraft.client.KeyMapping>);
+    Code:
+         0: ldc           #217                // String pressKey
+         2: invokestatic  #60                 // Method net/fabricmc/fabric/impl/client/gametest/threading/ThreadingImpl.checkOnGametestThread:(Ljava/lang/String;)V
+         5: aload_1
+         6: ldc           #82                 // String keyMappingGetter
+         8: invokestatic  #68                 // Method com/google/common/base/Preconditions.checkNotNull:(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
+        11: pop
+        12: aload_0
+        13: getfield      #7                  // Field context:Lnet/fabricmc/fabric/api/client/gametest/v1/context/ClientGameTestContext;
+        16: aload_1
+        17: invokedynamic #223,  0            // InvokeDynamic #4:apply:(Ljava/util/function/Function;)Lorg/apache/commons/lang3/function/FailableFunction;
+        22: invokeinterface #88,  2           // InterfaceMethod net/fabricmc/fabric/api/client/gametest/v1/context/ClientGameTestContext.computeOnClient:(Lorg/apache/commons/lang3/function/FailableFunction;)Ljava/lang/Object;
+        27: checkcast     #94                 // class net/minecraft/client/KeyMapping
+        30: astore_2
+        31: aload_0
+        32: aload_2
+        33: invokevirtual #224                // Method pressKey:(Lnet/minecraft/client/KeyMapping;)V
+        36: return
+
+  public void pressKey(com.mojang.blaze3d.platform.InputConstants$Key);
+    Code:
+         0: ldc           #217                // String pressKey
+         2: invokestatic  #60                 // Method net/fabricmc/fabric/impl/client/gametest/threading/ThreadingImpl.checkOnGametestThread:(Ljava/lang/String;)V
+         5: aload_1
+         6: ldc           #99                 // String key
+         8: invokestatic  #68                 // Method com/google/common/base/Preconditions.checkNotNull:(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
+        11: pop
+        12: aload_0
+        13: aload_1
+        14: invokevirtual #80                 // Method holdKey:(Lcom/mojang/blaze3d/platform/InputConstants$Key;)V
+        17: aload_0
+        18: aload_1
+        19: invokevirtual #54                 // Method releaseKey:(Lcom/mojang/blaze3d/platform/InputConstants$Key;)V
+        22: aload_0
+        23: getfield      #7                  // Field context:Lnet/fabricmc/fabric/api/client/gametest/v1/context/ClientGameTestContext;
+        26: invokeinterface #226,  1          // InterfaceMethod net/fabricmc/fabric/api/client/gametest/v1/context/ClientGameTestContext.waitTick:()V
+        31: return
+
+  public void pressKey(int);
+    Code:
+         0: ldc           #217                // String pressKey
+         2: invokestatic  #60                 // Method net/fabricmc/fabric/impl/client/gametest/threading/ThreadingImpl.checkOnGametestThread:(Ljava/lang/String;)V
+         5: aload_0
+         6: getstatic     #17                 // Field com/mojang/blaze3d/platform/InputConstants$Type.KEYBOARD:Lcom/mojang/blaze3d/platform/InputConstants$Type;
+         9: iload_1
+        10: invokevirtual #23                 // Method com/mojang/blaze3d/platform/InputConstants$Type.getOrCreate:(I)Lcom/mojang/blaze3d/platform/InputConstants$Key;
+        13: invokevirtual #221                // Method pressKey:(Lcom/mojang/blaze3d/platform/InputConstants$Key;)V
+        16: return
+
+  public void pressMouse(int);
+    Code:
+         0: ldc           #229                // String pressMouse
+         2: invokestatic  #60                 // Method net/fabricmc/fabric/impl/client/gametest/threading/ThreadingImpl.checkOnGametestThread:(Ljava/lang/String;)V
+         5: aload_0
+         6: getstatic     #114                // Field com/mojang/blaze3d/platform/InputConstants$Type.MOUSE:Lcom/mojang/blaze3d/platform/InputConstants$Type;
+         9: iload_1
+        10: invokevirtual #23                 // Method com/mojang/blaze3d/platform/InputConstants$Type.getOrCreate:(I)Lcom/mojang/blaze3d/platform/InputConstants$Key;
+        13: invokevirtual #221                // Method pressKey:(Lcom/mojang/blaze3d/platform/InputConstants$Key;)V
+        16: return
+
+  public void holdKeyFor(net.minecraft.client.KeyMapping, int);
+    Code:
+         0: ldc           #231                // String holdKeyFor
+         2: invokestatic  #60                 // Method net/fabricmc/fabric/impl/client/gametest/threading/ThreadingImpl.checkOnGametestThread:(Ljava/lang/String;)V
+         5: aload_1
+         6: ldc           #66                 // String keyMapping
+         8: invokestatic  #68                 // Method com/google/common/base/Preconditions.checkNotNull:(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
+        11: pop
+        12: iload_2
+        13: iflt          20
+        16: iconst_1
+        17: goto          21
+        20: iconst_0
+        21: ldc           #233                // String ticks cannot be negative
+        23: invokestatic  #235                // Method com/google/common/base/Preconditions.checkArgument:(ZLjava/lang/Object;)V
+        26: aload_0
+        27: aload_1
+        28: ldc           #74                 // String hold
+        30: invokestatic  #76                 // Method getBoundKey:(Lnet/minecraft/client/KeyMapping;Ljava/lang/String;)Lcom/mojang/blaze3d/platform/InputConstants$Key;
+        33: iload_2
+        34: invokevirtual #239                // Method holdKeyFor:(Lcom/mojang/blaze3d/platform/InputConstants$Key;I)V
+        37: return
+
+  public void holdKeyFor(java.util.function.Function<net.minecraft.client.Options, net.minecraft.client.KeyMapping>, int);
+    Code:
+         0: ldc           #231                // String holdKeyFor
+         2: invokestatic  #60                 // Method net/fabricmc/fabric/impl/client/gametest/threading/ThreadingImpl.checkOnGametestThread:(Ljava/lang/String;)V
+         5: aload_1
+         6: ldc           #82                 // String keyMappingGetter
+         8: invokestatic  #68                 // Method com/google/common/base/Preconditions.checkNotNull:(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
+        11: pop
+        12: iload_2
+        13: iflt          20
+        16: iconst_1
+        17: goto          21
+        20: iconst_0
+        21: ldc           #233                // String ticks cannot be negative
+        23: invokestatic  #235                // Method com/google/common/base/Preconditions.checkArgument:(ZLjava/lang/Object;)V
+        26: aload_0
+        27: getfield      #7                  // Field context:Lnet/fabricmc/fabric/api/client/gametest/v1/context/ClientGameTestContext;
+        30: aload_1
+        31: invokedynamic #242,  0            // InvokeDynamic #5:apply:(Ljava/util/function/Function;)Lorg/apache/commons/lang3/function/FailableFunction;
+        36: invokeinterface #88,  2           // InterfaceMethod net/fabricmc/fabric/api/client/gametest/v1/context/ClientGameTestContext.computeOnClient:(Lorg/apache/commons/lang3/function/FailableFunction;)Ljava/lang/Object;
+        41: checkcast     #94                 // class net/minecraft/client/KeyMapping
+        44: astore_3
+        45: aload_0
+        46: aload_3
+        47: iload_2
+        48: invokevirtual #243                // Method holdKeyFor:(Lnet/minecraft/client/KeyMapping;I)V
+        51: return
+
+  public void holdKeyFor(com.mojang.blaze3d.platform.InputConstants$Key, int);
+    Code:
+         0: ldc           #231                // String holdKeyFor
+         2: invokestatic  #60                 // Method net/fabricmc/fabric/impl/client/gametest/threading/ThreadingImpl.checkOnGametestThread:(Ljava/lang/String;)V
+         5: aload_1
+         6: ldc           #99                 // String key
+         8: invokestatic  #68                 // Method com/google/common/base/Preconditions.checkNotNull:(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
+        11: pop
+        12: iload_2
+        13: iflt          20
+        16: iconst_1
+        17: goto          21
+        20: iconst_0
+        21: ldc           #233                // String ticks cannot be negative
+        23: invokestatic  #235                // Method com/google/common/base/Preconditions.checkArgument:(ZLjava/lang/Object;)V
+        26: aload_0
+        27: aload_1
+        28: invokevirtual #80                 // Method holdKey:(Lcom/mojang/blaze3d/platform/InputConstants$Key;)V
+        31: aload_0
+        32: getfield      #7                  // Field context:Lnet/fabricmc/fabric/api/client/gametest/v1/context/ClientGameTestContext;
+        35: iload_2
+        36: invokeinterface #246,  2          // InterfaceMethod net/fabricmc/fabric/api/client/gametest/v1/context/ClientGameTestContext.waitTicks:(I)V
+        41: aload_0
+        42: aload_1
+        43: invokevirtual #54                 // Method releaseKey:(Lcom/mojang/blaze3d/platform/InputConstants$Key;)V
+        46: return
+
+  public void holdKeyFor(int, int);
+    Code:
+         0: ldc           #231                // String holdKeyFor
+         2: invokestatic  #60                 // Method net/fabricmc/fabric/impl/client/gametest/threading/ThreadingImpl.checkOnGametestThread:(Ljava/lang/String;)V
+         5: iload_2
+         6: iflt          13
+         9: iconst_1
+        10: goto          14
+        13: iconst_0
+        14: ldc           #233                // String ticks cannot be negative
+        16: invokestatic  #235                // Method com/google/common/base/Preconditions.checkArgument:(ZLjava/lang/Object;)V
+        19: aload_0
+        20: getstatic     #17                 // Field com/mojang/blaze3d/platform/InputConstants$Type.KEYBOARD:Lcom/mojang/blaze3d/platform/InputConstants$Type;
+        23: iload_1
+        24: invokevirtual #23                 // Method com/mojang/blaze3d/platform/InputConstants$Type.getOrCreate:(I)Lcom/mojang/blaze3d/platform/InputConstants$Key;
+        27: iload_2
+        28: invokevirtual #239                // Method holdKeyFor:(Lcom/mojang/blaze3d/platform/InputConstants$Key;I)V
+        31: return
+
+  public void holdMouseFor(int, int);
+    Code:
+         0: ldc           #249                // String holdMouseFor
+         2: invokestatic  #60                 // Method net/fabricmc/fabric/impl/client/gametest/threading/ThreadingImpl.checkOnGametestThread:(Ljava/lang/String;)V
+         5: iload_2
+         6: iflt          13
+         9: iconst_1
+        10: goto          14
+        13: iconst_0
+        14: ldc           #233                // String ticks cannot be negative
+        16: invokestatic  #235                // Method com/google/common/base/Preconditions.checkArgument:(ZLjava/lang/Object;)V
+        19: aload_0
+        20: getstatic     #114                // Field com/mojang/blaze3d/platform/InputConstants$Type.MOUSE:Lcom/mojang/blaze3d/platform/InputConstants$Type;
+        23: iload_1
+        24: invokevirtual #23                 // Method com/mojang/blaze3d/platform/InputConstants$Type.getOrCreate:(I)Lcom/mojang/blaze3d/platform/InputConstants$Key;
+        27: iload_2
+        28: invokevirtual #239                // Method holdKeyFor:(Lcom/mojang/blaze3d/platform/InputConstants$Key;I)V
+        31: return
+
+  public void lookAt(float, float);
+    Code:
+         0: ldc           #251                // String lookAt
+         2: invokestatic  #60                 // Method net/fabricmc/fabric/impl/client/gametest/threading/ThreadingImpl.checkOnGametestThread:(Ljava/lang/String;)V
+         5: fload_1
+         6: invokestatic  #253                // Method java/lang/Float.isFinite:(F)Z
+         9: ldc_w         #259                // String yaw must be finite
+        12: invokestatic  #235                // Method com/google/common/base/Preconditions.checkArgument:(ZLjava/lang/Object;)V
+        15: fload_2
+        16: invokestatic  #253                // Method java/lang/Float.isFinite:(F)Z
+        19: ldc_w         #261                // String pitch must be finite
+        22: invokestatic  #235                // Method com/google/common/base/Preconditions.checkArgument:(ZLjava/lang/Object;)V
+        25: aload_0
+        26: getfield      #7                  // Field context:Lnet/fabricmc/fabric/api/client/gametest/v1/context/ClientGameTestContext;
+        29: fload_1
+        30: fload_2
+        31: invokedynamic #263,  0            // InvokeDynamic #6:accept:(FF)Lorg/apache/commons/lang3/function/FailableConsumer;
+        36: invokeinterface #108,  2          // InterfaceMethod net/fabricmc/fabric/api/client/gametest/v1/context/ClientGameTestContext.runOnClient:(Lorg/apache/commons/lang3/function/FailableConsumer;)V
+        41: return
+
+  public void lookAt(net.minecraft.core.BlockPos);
+    Code:
+         0: ldc           #251                // String lookAt
+         2: invokestatic  #60                 // Method net/fabricmc/fabric/impl/client/gametest/threading/ThreadingImpl.checkOnGametestThread:(Ljava/lang/String;)V
+         5: aload_1
+         6: ldc_w         #266                // String pos
+         9: invokestatic  #68                 // Method com/google/common/base/Preconditions.checkNotNull:(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
+        12: pop
+        13: aload_0
+        14: getfield      #7                  // Field context:Lnet/fabricmc/fabric/api/client/gametest/v1/context/ClientGameTestContext;
+        17: aload_1
+        18: invokedynamic #268,  0            // InvokeDynamic #7:accept:(Lnet/minecraft/core/BlockPos;)Lorg/apache/commons/lang3/function/FailableConsumer;
+        23: invokeinterface #108,  2          // InterfaceMethod net/fabricmc/fabric/api/client/gametest/v1/context/ClientGameTestContext.runOnClient:(Lorg/apache/commons/lang3/function/FailableConsumer;)V
+        28: return
+
+  public void typeChar(int);
+    Code:
+         0: ldc_w         #271                // String typeChar
+         3: invokestatic  #60                 // Method net/fabricmc/fabric/impl/client/gametest/threading/ThreadingImpl.checkOnGametestThread:(Ljava/lang/String;)V
+         6: aload_0
+         7: getfield      #7                  // Field context:Lnet/fabricmc/fabric/api/client/gametest/v1/context/ClientGameTestContext;
+        10: iload_1
+        11: invokedynamic #273,  0            // InvokeDynamic #8:accept:(I)Lorg/apache/commons/lang3/function/FailableConsumer;
+        16: invokeinterface #108,  2          // InterfaceMethod net/fabricmc/fabric/api/client/gametest/v1/context/ClientGameTestContext.runOnClient:(Lorg/apache/commons/lang3/function/FailableConsumer;)V
+        21: return
+
+  public void typeChars(java.lang.String);
+    Code:
+         0: ldc_w         #276                // String typeChars
+         3: invokestatic  #60                 // Method net/fabricmc/fabric/impl/client/gametest/threading/ThreadingImpl.checkOnGametestThread:(Ljava/lang/String;)V
+         6: aload_0
+         7: getfield      #7                  // Field context:Lnet/fabricmc/fabric/api/client/gametest/v1/context/ClientGameTestContext;
+        10: aload_1
+        11: invokedynamic #278,  0            // InvokeDynamic #9:accept:(Ljava/lang/String;)Lorg/apache/commons/lang3/function/FailableConsumer;
+        16: invokeinterface #108,  2          // InterfaceMethod net/fabricmc/fabric/api/client/gametest/v1/context/ClientGameTestContext.runOnClient:(Lorg/apache/commons/lang3/function/FailableConsumer;)V
+        21: return
+
+  public void scroll(double);
+    Code:
+         0: ldc_w         #281                // String scroll
+         3: invokestatic  #60                 // Method net/fabricmc/fabric/impl/client/gametest/threading/ThreadingImpl.checkOnGametestThread:(Ljava/lang/String;)V
+         6: aload_0
+         7: dconst_0
+         8: dload_1
+         9: invokevirtual #283                // Method scroll:(DD)V
+        12: return
+
+  public void scroll(double, double);
+    Code:
+         0: ldc_w         #281                // String scroll
+         3: invokestatic  #60                 // Method net/fabricmc/fabric/impl/client/gametest/threading/ThreadingImpl.checkOnGametestThread:(Ljava/lang/String;)V
+         6: aload_0
+         7: getfield      #7                  // Field context:Lnet/fabricmc/fabric/api/client/gametest/v1/context/ClientGameTestContext;
+        10: dload_1
+        11: dload_3
+        12: invokedynamic #286,  0            // InvokeDynamic #10:accept:(DD)Lorg/apache/commons/lang3/function/FailableConsumer;
+        17: invokeinterface #108,  2          // InterfaceMethod net/fabricmc/fabric/api/client/gametest/v1/context/ClientGameTestContext.runOnClient:(Lorg/apache/commons/lang3/function/FailableConsumer;)V
+        22: return
+
+  public void setCursorPos(double, double);
+    Code:
+         0: ldc_w         #289                // String setCursorPos
+         3: invokestatic  #60                 // Method net/fabricmc/fabric/impl/client/gametest/threading/ThreadingImpl.checkOnGametestThread:(Ljava/lang/String;)V
+         6: aload_0
+         7: getfield      #7                  // Field context:Lnet/fabricmc/fabric/api/client/gametest/v1/context/ClientGameTestContext;
+        10: dload_1
+        11: dload_3
+        12: invokedynamic #291,  0            // InvokeDynamic #11:accept:(DD)Lorg/apache/commons/lang3/function/FailableConsumer;
+        17: invokeinterface #108,  2          // InterfaceMethod net/fabricmc/fabric/api/client/gametest/v1/context/ClientGameTestContext.runOnClient:(Lorg/apache/commons/lang3/function/FailableConsumer;)V
+        22: return
+
+  public void moveCursor(double, double);
+    Code:
+         0: ldc_w         #292                // String moveCursor
+         3: invokestatic  #60                 // Method net/fabricmc/fabric/impl/client/gametest/threading/ThreadingImpl.checkOnGametestThread:(Ljava/lang/String;)V
+         6: aload_0
+         7: getfield      #7                  // Field context:Lnet/fabricmc/fabric/api/client/gametest/v1/context/ClientGameTestContext;
+        10: dload_1
+        11: dload_3
+        12: invokedynamic #294,  0            // InvokeDynamic #12:accept:(DD)Lorg/apache/commons/lang3/function/FailableConsumer;
+        17: invokeinterface #108,  2          // InterfaceMethod net/fabricmc/fabric/api/client/gametest/v1/context/ClientGameTestContext.runOnClient:(Lorg/apache/commons/lang3/function/FailableConsumer;)V
+        22: return
+
+  public void resizeWindow(int, int);
+    Code:
+         0: ldc_w         #295                // String resizeWindow
+         3: invokestatic  #60                 // Method net/fabricmc/fabric/impl/client/gametest/threading/ThreadingImpl.checkOnGametestThread:(Ljava/lang/String;)V
+         6: iload_1
+         7: ifle          14
+        10: iconst_1
+        11: goto          15
+        14: iconst_0
+        15: ldc_w         #297                // String width must be positive
+        18: invokestatic  #235                // Method com/google/common/base/Preconditions.checkArgument:(ZLjava/lang/Object;)V
+        21: iload_2
+        22: ifle          29
+        25: iconst_1
+        26: goto          30
+        29: iconst_0
+        30: ldc_w         #299                // String height must be positive
+        33: invokestatic  #235                // Method com/google/common/base/Preconditions.checkArgument:(ZLjava/lang/Object;)V
+        36: aload_0
+        37: getfield      #7                  // Field context:Lnet/fabricmc/fabric/api/client/gametest/v1/context/ClientGameTestContext;
+        40: iload_1
+        41: iload_2
+        42: invokedynamic #301,  0            // InvokeDynamic #13:accept:(II)Lorg/apache/commons/lang3/function/FailableConsumer;
+        47: invokeinterface #108,  2          // InterfaceMethod net/fabricmc/fabric/api/client/gametest/v1/context/ClientGameTestContext.runOnClient:(Lorg/apache/commons/lang3/function/FailableConsumer;)V
+        52: return
+
+  private static com.mojang.blaze3d.platform.InputConstants$Key getBoundKey(net.minecraft.client.KeyMapping, java.lang.String);
+    Code:
+         0: aload_0
+         1: checkcast     #304                // class net/fabricmc/fabric/mixin/client/gametest/input/KeyMappingAccessor
+         4: invokeinterface #306,  1          // InterfaceMethod net/fabricmc/fabric/mixin/client/gametest/input/KeyMappingAccessor.getKey:()Lcom/mojang/blaze3d/platform/InputConstants$Key;
+         9: astore_2
+        10: aload_2
+        11: getstatic     #310                // Field com/mojang/blaze3d/platform/InputConstants.UNKNOWN:Lcom/mojang/blaze3d/platform/InputConstants$Key;
+        14: if_acmpne     46
+        17: new           #314                // class java/lang/AssertionError
+        20: dup
+        21: ldc_w         #316                // String Cannot %s binding \'%s\' because it isn\'t bound to a key
+        24: iconst_2
+        25: anewarray     #2                  // class java/lang/Object
+        28: dup
+        29: iconst_0
+        30: aload_1
+        31: aastore
+        32: dup
+        33: iconst_1
+        34: aload_0
+        35: invokevirtual #318                // Method net/minecraft/client/KeyMapping.getName:()Ljava/lang/String;
+        38: aastore
+        39: invokevirtual #322                // Method java/lang/String.formatted:([Ljava/lang/Object;)Ljava/lang/String;
+        42: invokespecial #328                // Method java/lang/AssertionError."<init>":(Ljava/lang/Object;)V
+        45: athrow
+        46: aload_2
+        47: areturn
+
+  private static void lambda$resizeWindow$0(int, int, net.minecraft.client.Minecraft) throws java.lang.RuntimeException;
+    Code:
+         0: aload_2
+         1: invokevirtual #174                // Method net/minecraft/client/Minecraft.getWindow:()Lcom/mojang/blaze3d/platform/Window;
+         4: checkcast     #331                // class net/fabricmc/fabric/impl/client/gametest/util/WindowHooks
+         7: iload_0
+         8: iload_1
+         9: invokeinterface #333,  3          // InterfaceMethod net/fabricmc/fabric/impl/client/gametest/util/WindowHooks.fabric_resize:(II)V
+        14: return
+
+  private static void lambda$moveCursor$0(double, double, net.minecraft.client.Minecraft) throws java.lang.RuntimeException;
+    Code:
+         0: aload         4
+         2: getfield      #202                // Field net/minecraft/client/Minecraft.mouseHandler:Lnet/minecraft/client/MouseHandler;
+         5: invokevirtual #336                // Method net/minecraft/client/MouseHandler.xpos:()D
+         8: dload_0
+         9: dadd
+        10: dstore        5
+        12: aload         4
+        14: getfield      #202                // Field net/minecraft/client/Minecraft.mouseHandler:Lnet/minecraft/client/MouseHandler;
+        17: invokevirtual #342                // Method net/minecraft/client/MouseHandler.ypos:()D
+        20: dload_2
+        21: dadd
+        22: dstore        7
+        24: aload         4
+        26: getfield      #202                // Field net/minecraft/client/Minecraft.mouseHandler:Lnet/minecraft/client/MouseHandler;
+        29: checkcast     #206                // class net/fabricmc/fabric/mixin/client/gametest/input/MouseHandlerAccessor
+        32: aload         4
+        34: invokevirtual #174                // Method net/minecraft/client/Minecraft.getWindow:()Lcom/mojang/blaze3d/platform/Window;
+        37: invokevirtual #178                // Method com/mojang/blaze3d/platform/Window.handle:()J
+        40: dload         5
+        42: dload         7
+        44: dload_0
+        45: dload_2
+        46: invokeinterface #345,  11         // InterfaceMethod net/fabricmc/fabric/mixin/client/gametest/input/MouseHandlerAccessor.invokeOnMove:(JDDDD)V
+        51: return
+
+  private static void lambda$setCursorPos$0(double, double, net.minecraft.client.Minecraft) throws java.lang.RuntimeException;
+    Code:
+         0: aload         4
+         2: getfield      #202                // Field net/minecraft/client/Minecraft.mouseHandler:Lnet/minecraft/client/MouseHandler;
+         5: checkcast     #206                // class net/fabricmc/fabric/mixin/client/gametest/input/MouseHandlerAccessor
+         8: aload         4
+        10: invokevirtual #174                // Method net/minecraft/client/Minecraft.getWindow:()Lcom/mojang/blaze3d/platform/Window;
+        13: invokevirtual #178                // Method com/mojang/blaze3d/platform/Window.handle:()J
+        16: dload_0
+        17: dload_2
+        18: dload_0
+        19: aload         4
+        21: getfield      #202                // Field net/minecraft/client/Minecraft.mouseHandler:Lnet/minecraft/client/MouseHandler;
+        24: invokevirtual #336                // Method net/minecraft/client/MouseHandler.xpos:()D
+        27: dsub
+        28: dload_2
+        29: aload         4
+        31: getfield      #202                // Field net/minecraft/client/Minecraft.mouseHandler:Lnet/minecraft/client/MouseHandler;
+        34: invokevirtual #342                // Method net/minecraft/client/MouseHandler.ypos:()D
+        37: dsub
+        38: invokeinterface #345,  11         // InterfaceMethod net/fabricmc/fabric/mixin/client/gametest/input/MouseHandlerAccessor.invokeOnMove:(JDDDD)V
+        43: return
+
+  private static void lambda$scroll$0(double, double, net.minecraft.client.Minecraft) throws java.lang.RuntimeException;
+    Code:
+         0: aload         4
+         2: getfield      #202                // Field net/minecraft/client/Minecraft.mouseHandler:Lnet/minecraft/client/MouseHandler;
+         5: checkcast     #206                // class net/fabricmc/fabric/mixin/client/gametest/input/MouseHandlerAccessor
+         8: aload         4
+        10: invokevirtual #174                // Method net/minecraft/client/Minecraft.getWindow:()Lcom/mojang/blaze3d/platform/Window;
+        13: invokevirtual #178                // Method com/mojang/blaze3d/platform/Window.handle:()J
+        16: dload_0
+        17: dload_2
+        18: invokeinterface #349,  7          // InterfaceMethod net/fabricmc/fabric/mixin/client/gametest/input/MouseHandlerAccessor.invokeOnScroll:(JDD)V
+        23: return
+
+  private static void lambda$typeChars$0(java.lang.String, net.minecraft.client.Minecraft) throws java.lang.RuntimeException;
+    Code:
+         0: aload_0
+         1: invokevirtual #353                // Method java/lang/String.chars:()Ljava/util/stream/IntStream;
+         4: aload_1
+         5: invokedynamic #357,  0            // InvokeDynamic #14:accept:(Lnet/minecraft/client/Minecraft;)Ljava/util/function/IntConsumer;
+        10: invokeinterface #360,  2          // InterfaceMethod java/util/stream/IntStream.forEach:(Ljava/util/function/IntConsumer;)V
+        15: return
+
+  private static void lambda$typeChars$1(net.minecraft.client.Minecraft, int);
+    Code:
+         0: aload_0
+         1: getfield      #166                // Field net/minecraft/client/Minecraft.keyboardHandler:Lnet/minecraft/client/KeyboardHandler;
+         4: checkcast     #172                // class net/fabricmc/fabric/mixin/client/gametest/input/KeyboardHandlerAccessor
+         7: aload_0
+         8: invokevirtual #174                // Method net/minecraft/client/Minecraft.getWindow:()Lcom/mojang/blaze3d/platform/Window;
+        11: invokevirtual #178                // Method com/mojang/blaze3d/platform/Window.handle:()J
+        14: new           #366                // class net/minecraft/client/input/CharacterEvent
+        17: dup
+        18: iload_1
+        19: invokespecial #368                // Method net/minecraft/client/input/CharacterEvent."<init>":(I)V
+        22: invokeinterface #370,  4          // InterfaceMethod net/fabricmc/fabric/mixin/client/gametest/input/KeyboardHandlerAccessor.invokeCharTyped:(JLnet/minecraft/client/input/CharacterEvent;)V
+        27: return
+
+  private static void lambda$typeChar$0(int, net.minecraft.client.Minecraft) throws java.lang.RuntimeException;
+    Code:
+         0: aload_1
+         1: getfield      #166                // Field net/minecraft/client/Minecraft.keyboardHandler:Lnet/minecraft/client/KeyboardHandler;
+         4: checkcast     #172                // class net/fabricmc/fabric/mixin/client/gametest/input/KeyboardHandlerAccessor
+         7: aload_1
+         8: invokevirtual #174                // Method net/minecraft/client/Minecraft.getWindow:()Lcom/mojang/blaze3d/platform/Window;
+        11: invokevirtual #178                // Method com/mojang/blaze3d/platform/Window.handle:()J
+        14: new           #366                // class net/minecraft/client/input/CharacterEvent
+        17: dup
+        18: iload_0
+        19: invokespecial #368                // Method net/minecraft/client/input/CharacterEvent."<init>":(I)V
+        22: invokeinterface #370,  4          // InterfaceMethod net/fabricmc/fabric/mixin/client/gametest/input/KeyboardHandlerAccessor.invokeCharTyped:(JLnet/minecraft/client/input/CharacterEvent;)V
+        27: return
+
+  private static void lambda$lookAt$1(net.minecraft.core.BlockPos, net.minecraft.client.Minecraft) throws java.lang.RuntimeException;
+    Code:
+         0: aload_1
+         1: getfield      #374                // Field net/minecraft/client/Minecraft.player:Lnet/minecraft/client/player/LocalPlayer;
+         4: ifnull        11
+         7: iconst_1
+         8: goto          12
+        11: iconst_0
+        12: ldc_w         #378                // String player must be present to look
+        15: invokestatic  #380                // Method com/google/common/base/Preconditions.checkState:(ZLjava/lang/Object;)V
+        18: aload_1
+        19: getfield      #374                // Field net/minecraft/client/Minecraft.player:Lnet/minecraft/client/player/LocalPlayer;
+        22: getstatic     #383                // Field net/minecraft/commands/arguments/EntityAnchorArgument$Anchor.EYES:Lnet/minecraft/commands/arguments/EntityAnchorArgument$Anchor;
+        25: aload_0
+        26: invokestatic  #389                // Method net/minecraft/world/phys/Vec3.atCenterOf:(Lnet/minecraft/core/Vec3i;)Lnet/minecraft/world/phys/Vec3;
+        29: invokevirtual #395                // Method net/minecraft/client/player/LocalPlayer.lookAt:(Lnet/minecraft/commands/arguments/EntityAnchorArgument$Anchor;Lnet/minecraft/world/phys/Vec3;)V
+        32: return
+
+  private static void lambda$lookAt$0(float, float, net.minecraft.client.Minecraft) throws java.lang.RuntimeException;
+    Code:
+         0: aload_2
+         1: getfield      #374                // Field net/minecraft/client/Minecraft.player:Lnet/minecraft/client/player/LocalPlayer;
+         4: ifnull        11
+         7: iconst_1
+         8: goto          12
+        11: iconst_0
+        12: ldc_w         #378                // String player must be present to look
+        15: invokestatic  #380                // Method com/google/common/base/Preconditions.checkState:(ZLjava/lang/Object;)V
+        18: aload_2
+        19: getfield      #374                // Field net/minecraft/client/Minecraft.player:Lnet/minecraft/client/player/LocalPlayer;
+        22: fload_0
+        23: invokevirtual #400                // Method net/minecraft/client/player/LocalPlayer.setYRot:(F)V
+        26: aload_2
+        27: getfield      #374                // Field net/minecraft/client/Minecraft.player:Lnet/minecraft/client/player/LocalPlayer;
+        30: fload_1
+        31: invokevirtual #404                // Method net/minecraft/client/player/LocalPlayer.setXRot:(F)V
+        34: return
+
+  private static net.minecraft.client.KeyMapping lambda$holdKeyFor$0(java.util.function.Function, net.minecraft.client.Minecraft) throws java.lang.RuntimeException;
+    Code:
+         0: aload_0
+         1: aload_1
+         2: getfield      #407                // Field net/minecraft/client/Minecraft.options:Lnet/minecraft/client/Options;
+         5: invokeinterface #411,  2          // InterfaceMethod java/util/function/Function.apply:(Ljava/lang/Object;)Ljava/lang/Object;
+        10: checkcast     #94                 // class net/minecraft/client/KeyMapping
+        13: areturn
+
+  private static net.minecraft.client.KeyMapping lambda$pressKey$0(java.util.function.Function, net.minecraft.client.Minecraft) throws java.lang.RuntimeException;
+    Code:
+         0: aload_0
+         1: aload_1
+         2: getfield      #407                // Field net/minecraft/client/Minecraft.options:Lnet/minecraft/client/Options;
+         5: invokeinterface #411,  2          // InterfaceMethod java/util/function/Function.apply:(Ljava/lang/Object;)Ljava/lang/Object;
+        10: checkcast     #94                 // class net/minecraft/client/KeyMapping
+        13: areturn
+
+  private static void lambda$releaseKey$1(com.mojang.blaze3d.platform.InputConstants$Key, net.minecraft.client.Minecraft) throws java.lang.RuntimeException;
+    Code:
+         0: aload_1
+         1: aload_0
+         2: iconst_0
+         3: invokestatic  #416                // Method pressOrReleaseKey:(Lnet/minecraft/client/Minecraft;Lcom/mojang/blaze3d/platform/InputConstants$Key;I)V
+         6: return
+
+  private static net.minecraft.client.KeyMapping lambda$releaseKey$0(java.util.function.Function, net.minecraft.client.Minecraft) throws java.lang.RuntimeException;
+    Code:
+         0: aload_0
+         1: aload_1
+         2: getfield      #407                // Field net/minecraft/client/Minecraft.options:Lnet/minecraft/client/Options;
+         5: invokeinterface #411,  2          // InterfaceMethod java/util/function/Function.apply:(Ljava/lang/Object;)Ljava/lang/Object;
+        10: checkcast     #94                 // class net/minecraft/client/KeyMapping
+        13: areturn
+
+  private static void lambda$holdKey$1(com.mojang.blaze3d.platform.InputConstants$Key, net.minecraft.client.Minecraft) throws java.lang.RuntimeException;
+    Code:
+         0: aload_1
+         1: aload_0
+         2: iconst_1
+         3: invokestatic  #416                // Method pressOrReleaseKey:(Lnet/minecraft/client/Minecraft;Lcom/mojang/blaze3d/platform/InputConstants$Key;I)V
+         6: return
+
+  private static net.minecraft.client.KeyMapping lambda$holdKey$0(java.util.function.Function, net.minecraft.client.Minecraft) throws java.lang.RuntimeException;
+    Code:
+         0: aload_0
+         1: aload_1
+         2: getfield      #407                // Field net/minecraft/client/Minecraft.options:Lnet/minecraft/client/Options;
+         5: invokeinterface #411,  2          // InterfaceMethod java/util/function/Function.apply:(Ljava/lang/Object;)Ljava/lang/Object;
+        10: checkcast     #94                 // class net/minecraft/client/KeyMapping
+        13: areturn
+
+  static {};
+    Code:
+         0: new           #420                // class java/util/HashSet
+         3: dup
+         4: invokespecial #422                // Method java/util/HashSet."<init>":()V
+         7: putstatic     #13                 // Field KEYS_DOWN:Ljava/util/Set;
+        10: invokestatic  #423                // Method net/minecraft/util/Util.getPlatform:()Lnet/minecraft/util/Util$OS;
+        13: getstatic     #429                // Field net/minecraft/util/Util$OS.OSX:Lnet/minecraft/util/Util$OS;
+        16: if_acmpne     23
+        19: iconst_1
+        20: goto          24
+        23: iconst_0
+        24: putstatic     #119                // Field IS_MACOS:Z
+        27: return
+}
+===== net.fabricmc.fabric.impl.client.gametest.context.TestInputImpl
+Error: class not found: net.fabricmc.fabric.impl.client.gametest.context.TestInputImpl
+===== net.fabricmc.fabric.api.client.gametest.v1.TestInput
+Compiled from "TestInput.java"
+public interface net.fabricmc.fabric.api.client.gametest.v1.TestInput {
+  public abstract void holdKey(net.minecraft.client.KeyMapping);
+
+  public abstract void holdKey(java.util.function.Function<net.minecraft.client.Options, net.minecraft.client.KeyMapping>);
+
+  public abstract void holdKey(com.mojang.blaze3d.platform.InputConstants$Key);
+
+  public abstract void holdKey(int);
+
+  public abstract void holdMouse(int);
+
+  public abstract void holdControl();
+
+  public abstract void holdShift();
+
+  public abstract void holdAlt();
+
+  public abstract void releaseKey(net.minecraft.client.KeyMapping);
+
+  public abstract void releaseKey(java.util.function.Function<net.minecraft.client.Options, net.minecraft.client.KeyMapping>);
+
+  public abstract void releaseKey(com.mojang.blaze3d.platform.InputConstants$Key);
+
+  public abstract void releaseKey(int);
+
+  public abstract void releaseMouse(int);
+
+  public abstract void releaseControl();
+
+  public abstract void releaseShift();
+
+  public abstract void releaseAlt();
+
+  public abstract void pressKey(net.minecraft.client.KeyMapping);
+
+  public abstract void pressKey(java.util.function.Function<net.minecraft.client.Options, net.minecraft.client.KeyMapping>);
+
+  public abstract void pressKey(com.mojang.blaze3d.platform.InputConstants$Key);
+
+  public abstract void pressKey(int);
+
+  public abstract void pressMouse(int);
+
+  public abstract void holdKeyFor(net.minecraft.client.KeyMapping, int);
+
+  public abstract void holdKeyFor(java.util.function.Function<net.minecraft.client.Options, net.minecraft.client.KeyMapping>, int);
+
+  public abstract void holdKeyFor(com.mojang.blaze3d.platform.InputConstants$Key, int);
+
+  public abstract void holdKeyFor(int, int);
+
+  public abstract void holdMouseFor(int, int);
+
+  public abstract void lookAt(float, float);
+
+  public abstract void lookAt(net.minecraft.core.BlockPos);
+
+  public abstract void typeChar(int);
+
+  public abstract void typeChars(java.lang.String);
+
+  public abstract void scroll(double);
+
+  public abstract void scroll(double, double);
+
+  public abstract void setCursorPos(double, double);
+
+  public abstract void moveCursor(double, double);
+
+  public abstract void resizeWindow(int, int);
+}
+===== net.fabricmc.fabric.mixin.client.gametest.input.MouseHandlerMixin
+Error: class not found: net.fabricmc.fabric.mixin.client.gametest.input.MouseHandlerMixin
+===== net.fabricmc.fabric.mixin.client.gametest.input.MouseHandlerAccessor
+Compiled from "MouseHandlerAccessor.java"
+public interface net.fabricmc.fabric.mixin.client.gametest.input.MouseHandlerAccessor {
+  public abstract void invokeOnButton(long, net.minecraft.client.input.MouseButtonInfo, int);
+
+  public abstract void invokeOnScroll(long, double, double);
+
+  public abstract void invokeOnMove(long, double, double, double, double);
+}
