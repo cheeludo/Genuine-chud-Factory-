@@ -1,0 +1,152 @@
+# Builds the mod and runs its tests. Started by hand (workflow_dispatch).
+#   stage=build : compile everything + the logic tests (LogicTest, with a real ffmpeg)
+#   stage=full  : also the in-game test: a real game client under a virtual display (OpenGL, like players' PCs), with
+#                 the game's sound recorded by OpenAL's wave writer. Verdicts are "GT CHECK name detail PASS/FAIL" lines.
+# Logs and pictures go to the results-<label> branch. With publish=yes and everything passing, the jar goes to the
+# "latest" release.
+name: test
+on:
+  workflow_dispatch:
+    inputs:
+      stage:
+        description: "build = compile + logic tests; full = also the in-game test"
+        default: "full"
+      mods:
+        description: "extra mods in the test game: '' / 'sodium' / 'sodium+iris'"
+        default: ""
+      sections:
+        description: "in-game test sections to run (comma separated; empty = all)"
+        default: ""
+      label:
+        description: "name for the results branch (results-<label>)"
+        default: "plain"
+      publish:
+        description: "'yes': put the jar on the 'latest' release when everything passes"
+        default: "no"
+
+permissions:
+  contents: write
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v5
+        with:
+          java-version: '25'
+          distribution: 'temurin'
+      - uses: gradle/actions/setup-gradle@v4
+      - name: ffmpeg, a virtual display, software graphics, Pillow
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q ffmpeg xvfb mesa-vulkan-drivers libgl1-mesa-dri libegl1 python3-pil > /dev/null
+          ffmpeg -version | head -1
+          python3 -c "import PIL; print('Pillow', PIL.__version__)"
+      - name: extra mods (Sodium / Iris)
+        if: ${{ inputs.mods == 'sodium' || inputs.mods == 'sodium+iris' }}
+        run: |
+          mkdir -p extra-mods
+          list="sodium sodium-fabric-0.9.2+mc26.3.jar"
+          [ "${{ inputs.mods }}" = "sodium+iris" ] && list="$list;iris iris-fabric-1.11.7+mc26.3.jar"
+          IFS=';'; for pf in $list; do unset IFS
+            set -- $pf
+            url=$(curl -fsSL "https://api.modrinth.com/v2/project/$1/version" | jq -r --arg f "$2" '.[] | .files[] | select(.filename==$f) | .url' | head -1)
+            echo "$1 $2 -> $url"
+            if [ -z "$url" ]; then
+              echo "not found by name; versions for 26.3:"
+              curl -fsSL "https://api.modrinth.com/v2/project/$1/version" | jq -r '.[] | select(.game_versions|index("26.3")) | .version_number + "  " + (.files[0].filename)' | head -10
+              exit 1
+            fi
+            curl -fsSL -o "extra-mods/$2" "$url"
+          done
+          ls -la extra-mods
+          echo "GT_MODS=${{ inputs.mods }}" >> "$GITHUB_ENV"
+      - name: build and the logic tests
+        run: |
+          chmod +x ./gradlew
+          # (the plugin download sometimes fails the first time)
+          for i in 1 2 3; do ./gradlew --no-daemon help > /dev/null 2>&1 && break; sleep $((i * 15)); done
+          rc=0
+          ./gradlew --no-daemon build compileGametestJava --continue > build.log 2>&1 || rc=$?
+          echo "---- compile errors and warnings"
+          grep -nE "error:|warning: \[|FAILED|BUILD|What went wrong" build.log | cut -c1-300 | head -400 || true
+          echo "---- logic tests"
+          grep -E "^(PASS|FAIL) |passed, .* failed|LogicTest" build.log | cut -c1-300 | head -120 || true
+          ls -la build/libs 2>/dev/null || true
+          echo "BUILD_RC=$rc" >> "$GITHUB_ENV"
+      - name: OpenGL on the test display
+        if: ${{ inputs.stage == 'full' && env.BUILD_RC == '0' }}
+        run: |
+          # Xvfb's software GL has no sRGB/multisample configs, so the game's OpenGL window fails and it falls back to
+          # Vulkan; this stand-in for libGL leaves those wishes out (.github/scripts/glxshim.c). It is found as
+          # libGLX.so.0 and libGL.so.1 and passes everything else on to the real ones, copied as libGLX.so.R / libGL.so.R.
+          d="$RUNNER_TEMP/glxshim"; mkdir -p "$d"; L=/usr/lib/x86_64-linux-gnu
+          for lib in libGLX.so.0 libGL.so.1; do
+            real="${lib%?}R"
+            python3 -c "import sys; b=open(sys.argv[1],'rb').read(); n=sys.argv[2].encode()+b'\0'; assert b.count(n)==1; open(sys.argv[3],'wb').write(b.replace(n, sys.argv[4].encode()+b'\0'))" "$L/$lib" "$lib" "$d/$real" "$real"
+            gcc -shared -fPIC -O2 -DREAL_GL="\"$real\"" -Wl,-soname,$lib -o "$d/$lib" .github/scripts/glxshim.c -Wl,--no-as-needed -L"$d" -l:$real -ldl -Wl,-rpath,'$ORIGIN'
+          done
+          echo "LD_LIBRARY_PATH=$d${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}" >> "$GITHUB_ENV"
+          echo "GT_BACKEND=OpenGL" >> "$GITHUB_ENV"
+      - name: the game's sound into a file (OpenAL's wave writer)
+        if: ${{ inputs.stage == 'full' && env.BUILD_RC == '0' }}
+        run: |
+          wav="$RUNNER_TEMP/game-sound.wav"
+          printf '[general]\ndrivers = wave\nchannels = stereo\nsample-type = int16\nfrequency = 48000\nhrtf = false\n[wave]\nfile = %s\n' "$wav" > "$RUNNER_TEMP/alsoft.conf"
+          echo "ALSOFT_CONF=$RUNNER_TEMP/alsoft.conf" >> "$GITHUB_ENV"
+          echo "ALSOFT_DRIVERS=wave" >> "$GITHUB_ENV"
+          echo "GT_WAV=$wav" >> "$GITHUB_ENV"
+      - name: the in-game test
+        if: ${{ inputs.stage == 'full' && env.BUILD_RC == '0' }}
+        env:
+          GT_SECTIONS: ${{ inputs.sections }}
+        run: |
+          rc=0
+          xvfb-run -a -s "-screen 0 1280x720x24" timeout 4200 ./gradlew --no-daemon runClientGameTest --stacktrace > game.log 2>&1 || rc=$?
+          echo "game test exit code $rc"
+          grep -m4 -E "Using graphics backend|OpenAL initialized|Sound engine started|Failed to open" game.log || true
+          echo "---- verdicts"
+          grep -E "GT CHECK|GT NOTE (SUMMARY|----)" game.log | sed -E 's/^.*(GT (CHECK|NOTE))/\1/' | cut -c1-500 || true
+          echo "---- errors"
+          grep -nE "Exception|Caused by|at net\.gallerytheater" game.log | cut -c1-300 | head -80 || true
+          ls -la "$GT_WAV" 2>/dev/null || true
+      - name: publish logs and pictures to the results branch
+        if: ${{ !cancelled() }}
+        run: |
+          mkdir -p results
+          cp build.log game.log results/ 2>/dev/null || true
+          cp -r build/run/clientGameTest/screenshots results/ 2>/dev/null || true
+          cp build/run/clientGameTest/logs/latest.log results/game-client.log 2>/dev/null || true
+          cp -r build/run/clientGameTest/crash-reports results/ 2>/dev/null || true
+          cp -r build/reports/tests/test results/logic-test-report 2>/dev/null || true
+          grep -E "GT CHECK|GT NOTE" game.log 2>/dev/null | sed -E 's/^.*(GT (CHECK|NOTE))/\1/' > results/verdicts.txt || true
+          echo "commit ${GITHUB_SHA} run ${GITHUB_RUN_ID} stage=${{ inputs.stage }} mods=${{ inputs.mods }} sections=${{ inputs.sections }} build_rc=${BUILD_RC}" > results/RUN.txt
+          cd results
+          git init -q -b "results-${{ inputs.label }}" && git config user.name ci && git config user.email ci@example.com
+          git add -A && git commit -qm "results for ${GITHUB_SHA}"
+          git push -qf "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${GITHUB_REPOSITORY}.git" "results-${{ inputs.label }}"
+      - name: all passed?
+        run: |
+          if [ "$BUILD_RC" != "0" ]; then echo "::error::the build or the logic tests failed"; exit 1; fi
+          if [ "${{ inputs.stage }}" != "full" ]; then echo "build stage only: OK"; exit 0; fi
+          if ! grep -q "GT NOTE SUMMARY" game.log; then echo "::error::the game test didn't finish"; tail -60 game.log; exit 1; fi
+          n=$(grep -c "GT CHECK .* FAIL$" game.log || true)
+          p=$(grep -c "GT CHECK .* PASS$" game.log || true)
+          echo "passed $p, failed $n"
+          if [ "$n" != "0" ]; then grep "GT CHECK .* FAIL$" game.log | sed -E 's/^.*GT CHECK/GT CHECK/' | cut -c1-500; exit 1; fi
+          if ls build/run/clientGameTest/crash-reports/* > /dev/null 2>&1; then echo "::error::crash report"; exit 1; fi
+      - name: publish the jar to the "latest" release
+        if: ${{ inputs.publish == 'yes' && inputs.stage == 'full' && inputs.sections == '' && github.ref == 'refs/heads/main' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          JAR=$(ls build/libs/*.jar | grep -v -- -sources | head -1)
+          gh release delete latest --yes --cleanup-tag || true
+          sleep 3
+          for try in 1 2 3 4; do
+            gh release create latest "$JAR" --target "$GITHUB_SHA" --title "Latest build" \
+              --notes "Built and tested from ${GITHUB_SHA::7}. Put the jar in your mods folder (Fabric Loader and Fabric API for Minecraft 26.3)." && break
+            sleep $((try * 20)); gh release delete latest --yes --cleanup-tag || true
+          done

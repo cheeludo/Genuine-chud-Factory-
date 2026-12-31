@@ -1,0 +1,86 @@
+package net.gallerytheater.client;
+
+import com.google.gson.Gson;
+import com.google.gson.GsonBuilder;
+import net.fabricmc.api.EnvType;
+import net.fabricmc.api.Environment;
+import net.fabricmc.loader.api.FabricLoader;
+import net.gallerytheater.GalleryTheater;
+
+import java.nio.file.Files;
+import java.nio.file.Path;
+
+/** Settings (config/gallerytheater.json). */
+@Environment(EnvType.CLIENT)
+public final class Config {
+    public String galleryFolder = "";
+    public String videoFolder = "";
+    /** ffmpeg.exe to use ("" = the one in config/gallerytheater, else the one on PATH). */
+    public String ffmpegPath = "";
+    /** Video picture height: 480, 720, 1080 (wider videos keep their shape). */
+    public int videoQuality = 720;
+    public int maxFps = 30;
+    /** Longest side of a big picture in a frame, in pixels. */
+    public int pictureQuality = 1024;
+    /** Pause the movie while the game is paused (single player). */
+    public boolean pauseWithGame = true;
+    /** Pictures in frames glow (always bright); off: they're lit like the room. */
+    public boolean glowingPictures = true;
+    /** How far the speakers carry (blocks). */
+    public int speakerRange = 48;
+    /** Gallery: newest first, else by name. */
+    public boolean sortNewest = true;
+    /** The frame size, style and slideshow the gallery remembers for the next frame. */
+    public int frameSize = 2, frameStyle, frameSlide;
+
+    private static Config current;
+
+    public static Config get() {
+        if (current == null) current = load();
+        return current;
+    }
+
+    public static Path file() {
+        return FabricLoader.getInstance().getConfigDir().resolve("gallerytheater.json");
+    }
+
+    /** config/gallerytheater/: thumbnails, ffmpeg. */
+    public static Path dataDir() {
+        return FabricLoader.getInstance().getConfigDir().resolve("gallerytheater");
+    }
+
+    private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
+
+    private static Config load() {
+        Config c = null;
+        try {
+            if (Files.exists(file())) c = GSON.fromJson(Files.readString(file()), Config.class);
+        } catch (Exception e) {
+            GalleryTheater.LOGGER.warn("[gallerytheater] settings unreadable, using defaults: {}", e.toString());
+        }
+        if (c == null) c = new Config();
+        c.fix();
+        return c;
+    }
+
+    private void fix() {
+        if (galleryFolder == null) galleryFolder = "";
+        if (videoFolder == null) videoFolder = "";
+        if (ffmpegPath == null) ffmpegPath = "";
+        if (videoQuality != 480 && videoQuality != 720 && videoQuality != 1080) videoQuality = 720;
+        if (maxFps != 24 && maxFps != 30 && maxFps != 60) maxFps = 30;
+        if (pictureQuality != 512 && pictureQuality != 1024 && pictureQuality != 2048) pictureQuality = 1024;
+        speakerRange = Math.clamp(speakerRange, 16, 128);
+        frameSize = Math.clamp(frameSize, 1, 48);
+    }
+
+    public void save() {
+        fix();
+        try {
+            Files.createDirectories(file().getParent());
+            Files.writeString(file(), GSON.toJson(this));
+        } catch (Exception e) {
+            GalleryTheater.LOGGER.warn("[gallerytheater] could not save settings: {}", e.toString());
+        }
+    }
+}

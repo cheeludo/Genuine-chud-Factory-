@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "gallerytheater:block/theater_screen"
+    },
+    "facing=east": {
+      "model": "gallerytheater:block/theater_screen",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "gallerytheater:block/theater_screen",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "gallerytheater:block/theater_screen",
+      "y": 270
+    }
+  }
+}

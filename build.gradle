@@ -1,0 +1,76 @@
+plugins {
+	id "net.fabricmc.fabric-loom" version "${loom_version}"
+}
+
+version = project.mod_version
+group = project.maven_group
+
+base {
+	archivesName = project.archives_base_name
+}
+
+repositories {
+	mavenCentral()
+}
+
+dependencies {
+	minecraft "com.mojang:minecraft:${project.minecraft_version}"
+	implementation "net.fabricmc:fabric-loader:${project.loader_version}"
+	implementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_version}"
+	// fast logic tests (src/test): parsers, sorting, EXIF, time maths
+	testImplementation "net.fabricmc:fabric-loader-junit:${project.loader_version}"
+}
+
+// extra mods for a test run (e.g. Sodium + Iris; extra-mods/ is filled by the workflow when asked)
+if (file("extra-mods").exists()) {
+	dependencies {
+		runtimeOnly fileTree(dir: "extra-mods", include: "*.jar")
+	}
+}
+
+// show every compile error at once (the default stops at 100)
+tasks.withType(JavaCompile).configureEach {
+	options.compilerArgs += ["-Xmaxerrs", "5000"]
+}
+
+test {
+	useJUnitPlatform()
+	testLogging {
+		events "passed", "failed"
+		exceptionFormat "full"
+	}
+}
+
+// The real-game test: a game client (in CI under a virtual display) builds a gallery and a theater, plays videos and
+// checks every picture, frame and sound.
+fabricApi {
+	configureTests {
+		createSourceSet = true
+		modId = "gallerytheater-test"
+		enableGameTests = false
+		enableClientGameTests = true
+		eula = true // By setting this to true, you agree to the Minecraft EULA.
+	}
+}
+
+tasks.matching { it.name == "runClientGameTest" }.configureEach {
+	jvmArgs("-Dfabric.client.gametest.disableNetworkSynchronizer=true")
+	maxHeapSize = "4g"
+	for (v in ["GT_SECTIONS", "GT_MODS", "GT_WAV", "GT_BACKEND", "LD_LIBRARY_PATH", "ALSOFT_CONF", "ALSOFT_DRIVERS"]) {
+		if (System.getenv(v)) environment(v, System.getenv(v))
+	}
+	if (System.getenv("GT_BACKEND")) jvmArgs("-Dorg.lwjgl.util.Debug=true")
+}
+
+processResources {
+	inputs.property "version", project.version
+	filesMatching("fabric.mod.json") {
+		expand "version": inputs.properties.version
+	}
+}
+
+java {
+	toolchain {
+		languageVersion = JavaLanguageVersion.of(25)
+	}
+}
