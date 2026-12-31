@@ -38,6 +38,8 @@ import java.util.concurrent.TimeUnit;
 @Environment(EnvType.CLIENT)
 public final class Images {
     public static final int THUMB = 256;
+    /** What shows through the see-through parts of a picture in the gallery (the cells' own colour). */
+    public static final int THUMB_BACKGROUND = 0x23262C;
     private static final int MAX_THUMBS = 900, UPLOADS_PER_FRAME = 6;
     private static final long FRAME_BUDGET = 640L << 20; // bytes of frame pictures kept
     private static int counter;
@@ -226,7 +228,8 @@ public final class Images {
             return;
         }
         try {
-            Path cache = Config.dataDir().resolve("thumbs").resolve(hash(e.name() + "|" + e.size() + "|" + e.modified()) + ".png");
+            // (kept as small JPEGs: ten thousand photos' thumbnails are about 100 MB, not 1 GB)
+            Path cache = Config.dataDir().resolve("thumbs").resolve(hash(e.name() + "|" + e.size() + "|" + e.modified()) + ".jpg");
             int[][] dims = new int[1][];
             int[] px = null;
             if (Files.isRegularFile(cache)) {
@@ -244,11 +247,11 @@ public final class Images {
                 dims[0] = new int[]{(int) d[1], (int) d[2]};
                 try {
                     Files.createDirectories(cache.getParent());
-                    BufferedImage b = new BufferedImage(dims[0][0], dims[0][1], BufferedImage.TYPE_INT_ARGB);
-                    b.setRGB(0, 0, dims[0][0], dims[0][1], px, 0, dims[0][0]);
+                    BufferedImage b = new BufferedImage(dims[0][0], dims[0][1], BufferedImage.TYPE_INT_RGB);
+                    b.setRGB(0, 0, dims[0][0], dims[0][1], Decode.flatten(px, THUMB_BACKGROUND), 0, dims[0][0]);
                     Path tmp = cache.resolveSibling(cache.getFileName() + ".tmp");
-                    ImageIO.write(b, "png", tmp.toFile());
-                    Files.move(tmp, cache, java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+                    if (ImageIO.write(b, "jpg", tmp.toFile())) Files.move(tmp, cache, java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+                    else Files.deleteIfExists(tmp);
                 } catch (Exception ignored) {
                 }
                 made++;

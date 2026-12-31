@@ -18,6 +18,7 @@ import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.input.CharacterEvent;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.core.BlockPos;
@@ -358,9 +359,17 @@ public class GalleryScreen extends Screen {
         return super.mouseScrolled(x, y, dx, dy);
     }
 
+    /** Typing searches, wherever the keyboard was (on a button you just clicked, say). */
+    @Override
+    public boolean charTyped(CharacterEvent event) {
+        if (getFocused() != search && Character.isLetterOrDigit(event.codepoint())) setFocused(search);
+        return super.charTyped(event);
+    }
+
     @Override
     public boolean keyPressed(KeyEvent event) {
         int k = event.key();
+        if (k == InputConstants.KEY_BACKSPACE && getFocused() != search && !search.getValue().isEmpty()) setFocused(search);
         if (k == InputConstants.KEY_PAGEDOWN) {
             scroll = Math.min(maxScroll(), scroll + rowsVisible);
             return true;
@@ -459,7 +468,7 @@ public class GalleryScreen extends Screen {
         // one line: what a drop is doing / did, else the picture under the mouse, else what's chosen, else what to do
         String foot = recentDrop ? DropImport.status
             : hover >= 0 && hover < shown.size() ? shown.get(hover).name()
-            : !selected.isEmpty() ? (frame != null ? "In the frame: " : Config.get().autoNext ? "Next frame: (then the ones after it) " : "Every frame you place shows: ") + selected
+            : !selected.isEmpty() ? (frame != null ? "In the frame: " + selected : Config.get().autoNext ? "Next frame: " + selected + ", then the ones after it" : "Every frame you place: " + selected)
             : frame != null ? "Click a picture to put it in the frame. Drop pictures on this window to add more."
             : "Click a picture, then place a Picture Frame. Drop pictures here to add more.";
         g.text(font, Ui.fit(font, foot, width - 20), 10, height - 38, recentDrop ? (DropImport.busy ? Ui.WARN : Ui.GOOD) : Ui.MUTED, false);

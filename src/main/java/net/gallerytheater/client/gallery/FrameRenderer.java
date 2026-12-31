@@ -121,7 +121,9 @@ public class FrameRenderer implements BlockEntityRenderer<PictureFrameBlockEntit
         pose.pushPose();
         pose.translate(0.5, 0.5, 0.5);
         pose.mulPose(Quads.facing(s.facing));
-        pose.translate(0, 0, 0.5 - DEPTH - 0.004); // (its face stands this far off the wall; its mount is behind it)
+        // (its face stands this far off the wall, its mount behind it; a small picture a hair further out than a big
+        // one, so a small one hung over a big one shows in front of it)
+        pose.translate(0, 0, 0.5 - DEPTH - 0.004 - 0.02 * (1 - Math.min(s.w, 48f) / 48f));
         // the frame is lit like the room; the picture glows (its own colours, at any hour) or is lit like the room too
         final boolean glow = Config.get().glowingPictures;
         final int light = s.lightCoords;

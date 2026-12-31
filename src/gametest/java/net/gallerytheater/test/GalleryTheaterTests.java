@@ -1969,6 +1969,14 @@ public class GalleryTheaterTests implements FabricClientGameTest {
         boolean ok = true;
         for (String item : List.of("picture_frame", "theater_screen", "tv", "speaker", "remote")) ok &= all.contains("gallerytheater:" + item);
         check("recipes_loaded", ok, all);
+        // and they have their names (in your hand, in the inventory), not the game's fallback for a missing one
+        List<String> names = ctx.computeOnClient(mc -> {
+            List<String> l = new ArrayList<>();
+            for (Item i : List.of(ModContent.PICTURE_FRAME_ITEM, ModContent.THEATER_SCREEN_ITEM, ModContent.TV_ITEM, ModContent.SPEAKER_ITEM, ModContent.REMOTE)) l.add(new ItemStack(i).getHoverName().getString());
+            for (var b : List.of(ModContent.PICTURE_FRAME, ModContent.THEATER_SCREEN, ModContent.TV, ModContent.SPEAKER)) l.add(b.getName().getString());
+            return l;
+        });
+        check("items_have_their_names", names.equals(List.of("Picture Frame", "Theater Screen", "TV", "Speaker", "Theater Remote", "Picture Frame", "Theater Screen", "TV", "Speaker")), names);
     }
 
     /** Nothing of the mod's went wrong quietly: no warning or error in the game's log names it (a recipe, a model, a texture, a sound...). */

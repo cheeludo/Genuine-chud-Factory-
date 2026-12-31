@@ -48,7 +48,7 @@ public final class ModContent {
 
     private static Item blockItem(Block block, String name) {
         Identifier id = id(name);
-        return Registry.register(BuiltInRegistries.ITEM, id, new BlockItem(block, new Item.Properties().setId(ResourceKey.create(BuiltInRegistries.ITEM.key(), id))));
+        return Registry.register(BuiltInRegistries.ITEM, id, new BlockItem(block, new Item.Properties().useBlockDescriptionPrefix().setId(ResourceKey.create(BuiltInRegistries.ITEM.key(), id))));
     }
 
     public static void register() {

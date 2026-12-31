@@ -463,6 +463,7 @@ public class ControlsScreen extends Screen {
         String msg = recent ? DropImport.status : p != null ? p.message : "";
         int my = (listOpen ? listTop() : top) - 12;
         if (!msg.isEmpty()) g.text(font, Ui.fit(font, msg, W - 4), left + 2, my, recent ? Ui.GOOD : Ui.WARN, true);
+        else if (info.startsWith("Folder: ")) g.text(font, "Folder: " + Ui.fitTail(font, info.substring(8), W - 4 - font.width("Folder: ")), left + 2, my, Ui.MUTED, true);
         else g.text(font, Ui.fit(font, info, W - 4), left + 2, my, Ui.MUTED, true);
         if (listOpen) drawList(g, be, mouseX, mouseY);
     }

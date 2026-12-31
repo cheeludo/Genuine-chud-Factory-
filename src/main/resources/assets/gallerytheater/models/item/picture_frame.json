@@ -1,60 +1,6 @@
 {
+  "parent": "minecraft:item/generated",
   "textures": {
-    "front": "gallerytheater:block/picture_frame",
-    "side": "gallerytheater:block/picture_frame_back",
-    "particle": "gallerytheater:block/picture_frame_back"
-  },
-  "elements": [
-    {
-      "from": [
-        0,
-        0,
-        15
-      ],
-      "to": [
-        16,
-        16,
-        16
-      ],
-      "faces": {
-        "south": {
-          "texture": "#side"
-        },
-        "east": {
-          "texture": "#side"
-        },
-        "west": {
-          "texture": "#side"
-        },
-        "up": {
-          "texture": "#side"
-        },
-        "down": {
-          "texture": "#side"
-        },
-        "north": {
-          "texture": "#front"
-        }
-      }
-    }
-  ],
-  "display": {
-    "gui": {
-      "rotation": [
-        30,
-        225,
-        0
-      ],
-      "translation": [
-        0,
-        0,
-        0
-      ],
-      "scale": [
-        0.625,
-        0.625,
-        0.625
-      ]
-    }
+    "layer0": "gallerytheater:block/picture_frame"
   }
 }

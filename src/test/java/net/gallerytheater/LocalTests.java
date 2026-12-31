@@ -389,6 +389,9 @@ public class LocalTests {
         Object[] webp = net.gallerytheater.client.gallery.Decode.decode(g.resolve("Specials/blue.webp"), 256, ff);
         int c = ((int[]) webp[0])[128 * 256 + 128];
         check("webp through ffmpeg", (int) webp[1] == 256 && (c & 0xFF) > 0xE0 && (c >> 16 & 0xFF) < 0x20, webp[1] + " " + Integer.toHexString(c));
+        int[] flat = net.gallerytheater.client.gallery.Decode.flatten(new int[]{0xFFFF0000, 0x00FFFFFF, 0x80FFFFFF, 0xFF010203}, 0x202020);
+        check("see-through parts laid over a colour", flat[0] == 0xFFFF0000 && flat[1] == 0xFF202020 && flat[2] == 0xFF909090 && flat[3] == 0xFF010203,
+            Integer.toHexString(flat[1]) + " " + Integer.toHexString(flat[2]));
         long t = System.nanoTime();
         int ok = 0, bad = 0, bigOk = 0;
         try (var s = Files.list(g.resolve("Bulk"))) {

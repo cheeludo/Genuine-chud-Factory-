@@ -14,13 +14,6 @@ def w(path, obj):
 ROT = {"north": 0, "east": 90, "south": 180, "west": 270}
 GUI = {"gui": {"rotation": [30, 225, 0], "translation": [0, 0, 0], "scale": [0.625, 0.625, 0.625]}}
 
-def panel(z0, front, side):
-    """A thin panel at the back of the block (facing north)."""
-    faces = {f: {"texture": "#side"} for f in ("south", "east", "west", "up", "down")}
-    faces["north"] = {"texture": "#front"}
-    return {"textures": {"front": front, "side": side, "particle": side},
-            "elements": [{"from": [0, 0, z0], "to": [16, 16, 16], "faces": faces}], "display": GUI}
-
 blocks = ["picture_frame", "theater_screen", "tv", "speaker"]
 for b in blocks:
     w(f"{A}/blockstates/{b}.json", {"variants": {f"facing={f}": ({"model": f"gallerytheater:block/{b}"} | ({"y": r} if r else {})) for f, r in ROT.items()}})
@@ -33,12 +26,13 @@ def mount(x0, x1, z0, texture):
             "elements": [{"from": [x0, x0, z0], "to": [x1, x1, 16], "faces": {f: {"texture": "#all"} for f in ("north", "south", "east", "west", "up", "down")}}]}
 
 # In the world a frame, a theater screen and a TV are just their mount (the mod draws the picture, standing a little
-# further off the wall); in your hand the frame and the screen are a panel with their own little picture.
+# further off the wall).
 w(f"{A}/models/block/picture_frame.json", mount(6, 10, 15.5, "gallerytheater:block/picture_frame_back"))
 w(f"{A}/models/block/theater_screen.json", mount(4, 12, 14.5, "gallerytheater:block/theater_screen_side"))
 w(f"{A}/models/block/tv.json", mount(5, 11, 14.5, "gallerytheater:block/tv_mount"))
-w(f"{A}/models/item/picture_frame.json", panel(15, "gallerytheater:block/picture_frame", "gallerytheater:block/picture_frame_back"))
-w(f"{A}/models/item/theater_screen.json", panel(14, "gallerytheater:block/theater_screen", "gallerytheater:block/theater_screen_side"))
+# in your hand and in the inventory they're flat pictures, like the game's own painting
+w(f"{A}/models/item/picture_frame.json", {"parent": "minecraft:item/generated", "textures": {"layer0": "gallerytheater:block/picture_frame"}})
+w(f"{A}/models/item/theater_screen.json", {"parent": "minecraft:item/generated", "textures": {"layer0": "gallerytheater:item/theater_screen"}})
 sp = {f: {"texture": "#side", "uv": [2, 0, 14, 16]} for f in ("south", "east", "west")}
 sp["north"] = {"texture": "#front", "uv": [2, 0, 14, 16]}
 sp["up"] = {"texture": "#side", "uv": [2, 2, 14, 14]}

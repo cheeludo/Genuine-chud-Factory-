@@ -32,6 +32,15 @@ public final class Ui {
         return font.plainSubstrByWidth(s, Math.max(0, w - font.width("…"))) + "…";
     }
 
+    /** Cuts text to fit a width, keeping its end ("…\\Videos\\Cats": the end of a folder's path is what tells folders apart). */
+    public static String fitTail(Font font, String s, int w) {
+        if (font.width(s) <= w) return s;
+        int room = Math.max(0, w - font.width("…"));
+        int from = s.length();
+        while (from > 0 && font.width(s.substring(from - 1)) <= room) from--;
+        return "…" + s.substring(from);
+    }
+
     public static String count(int n, String one, String many) {
         return String.format(java.util.Locale.ROOT, "%,d", n) + " " + (n == 1 ? one : many);
     }

@@ -156,7 +156,9 @@ public class SettingsScreen extends Screen {
         g.text(font, "Theater's videos folder (each TV has its own: right-click a TV)", left + 8, top + 50, Ui.MUTED, false);
         Path f = Ffmpeg.find();
         int cw = (W - 16 - 8) / 3;
-        String player = f != null ? "Video player: ready" : "Video player: missing";
+        String dl = Ffmpeg.downloadStatus;
+        boolean getting = dl.startsWith("Starting") || dl.startsWith("Downloading") || dl.startsWith("Unpacking");
+        String player = f != null ? "Video player: ready" : getting ? "Video player: getting it…" : "Video player: missing";
         g.text(font, Ui.fit(font, player, cw + 4), left + 8 + cw + 6, ffmpegY + 6, f != null ? Ui.GOOD : Ui.WARN, false);
         String status = Ffmpeg.downloadStatus.isEmpty() ? "Tip: drag pictures and videos onto the game window to add them." : Ffmpeg.downloadStatus;
         g.text(font, Ui.fit(font, status, W - 16 - 78), left + 8, top + PH - 18, Ui.MUTED, false);

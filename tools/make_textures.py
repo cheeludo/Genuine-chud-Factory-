@@ -34,14 +34,20 @@ save(im, "block/picture_frame.png")
 im = Image.new("RGBA", (16, 16), (70, 44, 26, 255))
 save(im, "block/picture_frame_back.png")
 
-# ---- theater screen: glossy black with a thin bezel
-im = Image.new("RGBA", (16, 16), (12, 12, 14, 255))
-d = ImageDraw.Draw(im)
-d.rectangle([0, 0, 15, 15], outline=(40, 40, 46, 255))
-for i in range(5):
-    d.point((3 + i, 3), (34, 34, 40, 255))
-save(im, "block/theater_screen.png")
+# ---- theater screen: its wall mount (the block itself), and a little cinema for the inventory
 save(Image.new("RGBA", (16, 16), (30, 30, 34, 255)), "block/theater_screen_side.png")
+im = Image.new("RGBA", (16, 16), (0, 0, 0, 0))
+d = ImageDraw.Draw(im)
+d.rectangle([2, 2, 13, 12], fill=(16, 16, 20, 255))                       # the dark of the hall
+d.rectangle([3, 3, 12, 10], fill=(232, 236, 244, 255))                    # the lit screen
+d.polygon([(6, 4), (6, 9), (10, 6.5)], fill=(60, 150, 215, 255))          # play
+for x in (0, 1, 2, 13, 14, 15):                                            # curtains
+    d.line([(x, 1), (x, 13)], fill=(150, 30, 42, 255) if x % 2 == 0 else (112, 20, 32, 255))
+d.rectangle([0, 0, 15, 1], fill=(172, 40, 52, 255))                        # the valance
+d.line([(0, 2), (15, 2)], fill=(120, 24, 36, 255))
+for x in range(1, 15, 3):                                                  # a row of seats
+    d.rectangle([x, 13, x + 1, 15], fill=(58, 60, 72, 255))
+save(im, "item/theater_screen.png")
 
 # ---- TV: its small wall mount (the block itself), and its picture for the inventory
 save(Image.new("RGBA", (16, 16), (26, 26, 30, 255)), "block/tv_mount.png")

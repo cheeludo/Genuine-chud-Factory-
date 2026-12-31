@@ -88,6 +88,21 @@ public final class Decode {
         return new Object[]{argb(b), b.getWidth(), b.getHeight(), Boolean.TRUE};
     }
 
+    /** The pixels with their see-through parts laid over a plain colour (0xRRGGBB): what a format without transparency keeps. */
+    public static int[] flatten(int[] argb, int background) {
+        int br = background >> 16 & 255, bg = background >> 8 & 255, bb = background & 255;
+        int[] out = new int[argb.length];
+        for (int i = 0; i < argb.length; i++) {
+            int p = argb[i], a = p >>> 24;
+            if (a == 255) out[i] = p;
+            else {
+                int r = ((p >> 16 & 255) * a + br * (255 - a) + 127) / 255, g = ((p >> 8 & 255) * a + bg * (255 - a) + 127) / 255, bl = ((p & 255) * a + bb * (255 - a) + 127) / 255;
+                out[i] = 0xFF000000 | r << 16 | g << 8 | bl;
+            }
+        }
+        return out;
+    }
+
     public static int[] argb(BufferedImage b) {
         int w = b.getWidth(), h = b.getHeight();
         int[] px = b.getRGB(0, 0, w, h, null, 0, w);

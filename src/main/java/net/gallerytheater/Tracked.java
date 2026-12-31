@@ -101,9 +101,9 @@ public final class Tracked {
     }
 
     public static InteractionResult useOnBigThing(Player player, Level level, InteractionHand hand, BlockHitResult hit) {
+        // (whatever you hold: a click on a picture or a screen is for it, like a click on a chest. Sneak to place a
+        // block against the wall behind it, as with a chest.)
         if (hand != InteractionHand.MAIN_HAND || player.isShiftKeyDown()) return InteractionResult.PASS;
-        var held = player.getMainHandItem();
-        if (!held.isEmpty() && !held.is(ModContent.REMOTE)) return InteractionResult.PASS;
         Vec3 p = hit.getLocation();
         if (level.getBlockEntity(hit.getBlockPos()) instanceof PictureFrameBlockEntity || level.getBlockEntity(hit.getBlockPos()) instanceof VideoScreenBlockEntity)
             return InteractionResult.PASS; // the block's own click
