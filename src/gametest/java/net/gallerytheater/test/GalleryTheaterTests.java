@@ -215,11 +215,14 @@ public class GalleryTheaterTests implements FabricClientGameTest {
             return sb.toString();
         });
         // (for the record: the keys the other mods in this run take)
-        if (mods != null && !mods.isBlank()) note("other mods' keys: {}", ctx.computeOnClient(mc -> {
-            StringBuilder sb = new StringBuilder();
-            for (KeyMapping k : mc.options.keyMappings) if (!k.getName().startsWith("key.")) sb.append(k.getName()).append('=').append(k.getDefaultKey().getName()).append(' ');
-            return sb.toString();
-        }));
+        if (mods != null && !mods.isBlank()) {
+            String others = ctx.computeOnClient(mc -> {
+                StringBuilder sb = new StringBuilder();
+                for (KeyMapping k : mc.options.keyMappings) if (!k.getName().startsWith("key.")) sb.append(k.getName()).append('=').append(k.getDefaultKey().getName()).append(' ');
+                return sb.toString();
+            });
+            note("other mods' keys: {}", others);
+        }
         check("keys_free", clash.isEmpty(), clash.isEmpty() ? ctx.computeOnClient(mc -> GalleryTheaterClient.GALLERY.getDefaultKey().getName() + " " + GalleryTheaterClient.THEATER.getDefaultKey().getName()) : clash);
     }
 
