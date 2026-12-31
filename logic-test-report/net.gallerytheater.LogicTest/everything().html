@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8"/>
+<meta http-equiv="x-ua-compatible" content="IE=edge"/>
+<title>Test results - everything()</title>
+<link href="../css/base-style.css" rel="stylesheet" type="text/css"/>
+<link href="../css/style.css" rel="stylesheet" type="text/css"/>
+<script src="../js/report.js" type="text/javascript"></script>
+</head>
+<body>
+<div id="content">
+<div class="breadcrumbs">
+<a class="breadcrumb" href="../index.html">all</a> &gt; 
+<a class="breadcrumb" href="index.html">net.gallerytheater.LogicTest</a> &gt; 
+<span class="breadcrumb">everything()</span>
+</div>
+<div class="tab-container">
+<ul class="tabLinks">
+<li>
+<a class="successGroup" href="#">Gradle Test Run :test</a>
+</li>
+</ul>
+<div class="tab">
+<h2>Gradle Test Run :test</h2>
+<h1>everything()</h1>
+<div class="tab-container">
+<ul class="tabLinks">
+<li>
+<a class="" href="#">summary</a>
+</li>
+<li>
+<a class="" href="#">standard output</a>
+</li>
+</ul>
+<div class="tab">
+<h2>summary</h2>
+<div>
+<div class="summary">
+<table>
+<tr>
+<td>
+<div class="summaryGroup">
+<table>
+<tr>
+<td>
+<div class="infoBox">
+<div class="counter">1</div>
+<p>tests</p>
+</div>
+</td>
+<td>
+<div class="infoBox">
+<div class="counter">0</div>
+<p>failures</p>
+</div>
+</td>
+<td>
+<div class="infoBox">
+<div class="counter">0</div>
+<p>skipped</p>
+</div>
+</td>
+<td>
+<div class="infoBox duration">
+<div class="counter">44.970s</div>
+<p>duration</p>
+</div>
+</td>
+</tr>
+</table>
+</div>
+</td>
+<td>
+<div class="infoBox success successRate">
+<div class="percent">100%</div>
+<p>successful</p>
+</div>
+</td>
+</tr>
+</table>
+</div>
+</div>
+</div>
+<div class="tab">
+<h2>standard output</h2>
+<span class="code">
+<div class="clipboard-copy-btn-container">
+<button class="clipboard-copy-btn" aria-label="Copy to clipboard" data-copy-element-id="root-0-test-stdout-everything()">Copy</button>
+</div>
+<pre id="root-0-test-stdout-everything()">PASS natural order  [A.mp4, b.mp4, Ep 1.mp4, Ep 1.mp4, ep 2.mp4, Ep 10.mp4, Movies/z.mp4, x01.mp4, x1.mp4]
+PASS natural order is a proper order  
+PASS title  Big Trip.final
+PASS probe mp4  MediaInfo[duration=12.0, width=1280, height=720, fps=30.0, video=true, audio=true]
+PASS probe rotated phone video  MediaInfo[duration=3.0, width=720, height=1280, fps=30.0, video=true, audio=false]
+PASS probe anamorphic (shown 4:3)  MediaInfo[duration=2.0, width=768, height=576, fps=25.0, video=true, audio=false] aspect 1.3333333333333333
+PASS probe song  MediaInfo[duration=5.04, width=0, height=0, fps=30.0, video=false, audio=true]
+PASS probe song with album cover  MediaInfo[duration=180.0, width=0, height=0, fps=30.0, video=false, audio=true]
+PASS probe garbage  MediaInfo[duration=0.0, width=0, height=0, fps=30.0, video=false, audio=false]
+PASS probe 4k movie  MediaInfo[duration=6310.5, width=3840, height=2160, fps=23.976023976023978, video=true, audio=true]
+PASS probe ignores codec tags like 0x3163  MediaInfo[duration=5.0, width=1920, height=1080, fps=25.0, video=true, audio=false]
+PASS exif orientation 1  read=1 size=64x48 diff=0.00
+PASS exif orientation 2  read=2 size=64x48 diff=0.00
+PASS exif orientation 3  read=3 size=64x48 diff=0.00
+PASS exif orientation 4  read=4 size=64x48 diff=0.00
+PASS exif orientation 5  read=5 size=48x64 diff=0.00
+PASS exif orientation 6  read=6 size=48x64 diff=0.00
+PASS exif orientation 7  read=7 size=48x64 diff=0.00
+PASS exif orientation 8  read=8 size=48x64 diff=0.00
+PASS exif none  
+PASS exif not a jpeg  
+PASS exif never throws on broken files  
+PASS fit keeps shape and colour  100x75
+PASS fit never enlarges  400
+PASS a TV on Auto is wide for a wide video  4.0 x 2.25
+PASS a TV on Auto is tall for a tall video  2.25 x 4.0
+PASS a TV locked wide stays wide  4.0 x 2.25
+PASS a TV locked tall stays tall  2.25 x 4.0
+PASS odd shapes are kept sensible  
+PASS a square video gives a square TV  
+PASS small TVs need few pixels  
+PASS TV, 1080p video, 2 blocks  426x240
+PASS TV, phone video (tall), 2 blocks  240x426
+PASS TV, 4K video, 12 blocks  1280x720
+PASS TV picture setting wins over size  852x480
+PASS theater, 1080p video at 720p  1280x720
+PASS theater, phone video at 720p  404x720
+PASS theater, 4K at 1080p  1920x1080
+PASS never bigger than the video  320x240 200x300
+PASS a very wide video stays within 1920  1920x270
+PASS TVs decode light  
+PASS GPU decoding and threads come before the file  [-hide_banner, -loglevel, error, -nostdin, -hwaccel, auto, -threads, 1, -ss, 1.500, -i, x.mp4, -map, 0:v:0, -an, -sn, -dn, -vf, fps=24.000000,scale=426:240:flags=bilinear,setsar=1,format=rgba, -f, rawvideo, -pix_fmt, rgba, pipe:1]
+PASS Windows folder window: quotes are safe  O''Brien''s
+PASS Windows folder window: the command  powershell.exe -NoProfile -STA -Command [Console]::OutputEncoding = [Text.Encoding]::UTF8; Add-Type -AssemblyName System.Windows.Forms; $d = New-Object System.Windows.Forms.FolderBrowserDialog; $d.Description = 'Choose it''s folder'; $d.SelectedPath = 'C:\Users\Me\It''s here'; $o = New-Object System.Windows.Forms.Form; $o.TopMost = $true; if ($d.ShowDialog($o) -eq 'OK') { [Console]::Out.Write($d.SelectedPath) }
+PASS the nearest ones get the slots  [tv0, tv1, tv2]
+PASS fewer than the limit: all of them  
+PASS no swapping back and forth at the edge  [near, holder]
+PASS a clearly nearer one takes the slot  [near, newcomer]
+PASS nothing to pick from  
+PASS in front of you: in view  
+PASS behind you: not in view  
+PASS right beside you, even behind: in view  
+PASS far to the side: not in view  
+PASS at the edge of your view: in view  
+PASS a big one at your side: in view  
+PASS TVs play from where you can make them out  24.0 48.0 96.0
+PASS the theater plays from far off  112.0 272.0
+PASS next and previous wrap round  
+PASS a video that's gone: start of the folder  
+PASS an empty folder: nothing  
+PASS one video: itself again  
+PASS import counts  Result[pictures=3, videos=2, skipped=1, failed=0, copied=[/tmp/gal13445473239146743233/cat (2).jpg, /tmp/vid5782102051258566215/Clip.MP4, /tmp/gal13445473239146743233/Trip/a.png, /tmp/gal13445473239146743233/Trip/Day 2/b.heic, /tmp/vid5782102051258566215/Trip/movie.mkv], errors=[]]
+PASS import keeps the old file and adds (2)  
+PASS import albums keep their folders  
+PASS import videos to the videos folder  
+PASS import leaves no part files  
+PASS import progress  [Adding 1 of 6…, Adding 2 of 6…, Adding 3 of 6…, Adding 4 of 6…, Adding 5 of 6…, Adding 6 of 6…]
+PASS import of a file already in the gallery does nothing  Result[pictures=0, videos=0, skipped=1, failed=0, copied=[], errors=[]]
+PASS list finds pictures in subfolders, by name  [cat (2).jpg, cat.jpg, Trip/a.png, Trip/Day 2/b.heic]
+PASS list skips hidden files and folders  4
+PASS unpack takes bin/ffmpeg.exe  /tmp/getff4351875776243814221/ffmpeg.exe
+PASS unpack: no ffmpeg.exe is an error  no ffmpeg.exe in the download
+PASS unpack: something that isn't a program is refused  the ffmpeg.exe in the download isn't a Windows program
+PASS the real Windows ffmpeg downloads and unpacks  166 MB in 4 s 
+PASS phone photo turned upright  171x256 top=ffffff00 bottom=ffff00fe
+PASS webp through ffmpeg  256 ff0000fd
+PASS see-through parts laid over a colour  ff202020 ff909090
+PASS every bulk picture reads (jpg png bmp gif)  40 ok, 0 bad, 9.7 ms each
+PASS a broken picture gives nothing (no crash)  
+PASS video starts at the asked moment  3.0
+PASS video pictures match their time (seek is exact)  flash frames=15 wrong=0 of 142
+PASS video pictures are on time  worst late 0.000s, shown 142 skipped 0
+PASS paused: one picture at the spot  254
+PASS hopelessly late: asks to restart  skipped 1
+PASS closing stops ffmpeg  
+PASS a TV reads a phone video upright and small  240x426, 49 pictures in 2 s, the first after 0.08 s
+PASS a TV reads a phone video upright and small (GPU decoding on, no GPU here)  240x426, 49 pictures in 2 s, the first after 6.45 s
+PASS starts are asked for on the video's pictures  3.033333333333333 600.0327666666667
+PASS TV frame rates are the exact ones  29.97002997002997 23.976023976023978
+PASS a start between two pictures begins with the next one, at its own time  40 pictures, wrong 0, first 3.033333333333333 brightness 254.0
+PASS a start is asked for a little ahead  0.6 4.225 8.0
+PASS a slow start is in time the second time  4.225
+PASS a late start catches up: late pictures skipped, then on time  skipped 40, shown late 0, on time 117, worst 0.00 s
+PASS too slow for a video: pictures shown late, not dropped  shown in 3 s: 37, late: 59, skipped: 1
+PASS too slow for a video: starts again when far behind  asked after 5.1 s
+PASS sound in step (card +0.00%)  beeps=604 worst after settling=0.0ms worst=2.4ms corrected=0 frames offset=-0.0ms
+PASS sound in step (card +0.02%)  beeps=604 worst after settling=10.8ms worst=10.8ms corrected=5328 frames offset=8.9ms
+PASS sound in step (card -0.02%)  beeps=604 worst after settling=10.8ms worst=10.8ms corrected=-5328 frames offset=-9.0ms
+PASS sound in step (card +0.25%)  beeps=124 worst after settling=20.3ms worst=20.4ms corrected=13968 frames offset=9.6ms
+PASS sound in step (card -0.25%)  beeps=124 worst after settling=20.1ms worst=20.1ms corrected=-13824 frames offset=-11.4ms
+PASS sound in step (card +0.02%)  beeps=604 worst after settling=68.6ms worst=68.6ms corrected=3840 frames offset=20.0ms
+PASS sound in step (card -0.02%)  beeps=604 worst after settling=69.4ms worst=69.4ms corrected=-3840 frames offset=-20.0ms
+PASS sound card queue -&gt; what's heard (in step)  heard offset 0.0
+PASS sound card queue -&gt; what's heard (50 ms ahead)  heard offset 0.050000000000000606
+PASS sound card queue: impossible counts are ignored  
+PASS a speaker joining late plays the clock's moment  first beep at 24001 frames (want 24000)
+PASS sound started ahead of the clock waits for it  first beep at 9601 (want 9600)
+PASS closing the sound stops ffmpeg  
+PASS sound held back by the game jumps back in step  jumps=1; beeps after: 10, worst 0 ms (while the old queue played: 500 ms off)
+PASS a joining speaker fades in  first ms 92, later 1862
+
+110 passed, 0 failed
+</pre>
+</span>
+</div>
+</div>
+</div>
+</div>
+<div id="footer">
+<p>
+<div>
+<label class="hidden" id="label-for-line-wrapping-toggle" for="line-wrapping-toggle">Wrap lines
+<input id="line-wrapping-toggle" type="checkbox" autocomplete="off"/>
+</label>
+</div>Generated by 
+<a href="https://www.gradle.org">Gradle 9.8.1</a> at Dec 31, 2026, 10:33:32 PM</p>
+</div>
+</div>
+</body>
+</html>
