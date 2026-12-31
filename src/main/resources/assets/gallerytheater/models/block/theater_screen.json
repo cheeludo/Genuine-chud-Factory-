@@ -17,9 +17,6 @@
         16
       ],
       "faces": {
-        "north": {
-          "texture": "#front"
-        },
         "south": {
           "texture": "#side"
         },
@@ -34,6 +31,9 @@
         },
         "down": {
           "texture": "#side"
+        },
+        "north": {
+          "texture": "#front"
         }
       }
     }

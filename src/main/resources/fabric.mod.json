@@ -3,7 +3,7 @@
 	"id": "gallerytheater",
 	"version": "${version}",
 	"name": "Gallery & Theater",
-	"description": "Picture frames for your own photos (drag and drop them into the game), a giant theater screen that plays your videos, and as many speakers as you like, all in sync.",
+	"description": "Picture frames for your own photos (drag and drop them into the game), a giant theater screen and as many TVs as you like that play your videos, and speakers in sync with the theater.",
 	"authors": ["Made with Claude"],
 	"license": "MIT",
 	"icon": "assets/gallerytheater/icon.png",
@@ -12,6 +12,7 @@
 		"main": ["net.gallerytheater.GalleryTheater"],
 		"client": ["net.gallerytheater.client.GalleryTheaterClient"]
 	},
+	"mixins": ["gallerytheater.mixins.json"],
 	"depends": {
 		"fabricloader": ">=0.19.0",
 		"minecraft": "~26.3",

@@ -7,6 +7,8 @@ import net.gallerytheater.block.PictureFrameBlockEntity;
 import net.gallerytheater.block.RemoteItem;
 import net.gallerytheater.block.SpeakerBlockEntity;
 import net.gallerytheater.block.TheaterScreenBlockEntity;
+import net.gallerytheater.block.TvBlockEntity;
+import net.gallerytheater.block.VideoScreenBlockEntity;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.phys.Vec3;
@@ -42,7 +44,7 @@ public final class Network {
 
     static void theater(ServerPlayer player, TheaterPayload p) {
         if (player.distanceToSqr(Vec3.atCenterOf(p.pos())) > (RemoteItem.RANGE + 16) * (RemoteItem.RANGE + 16)) return;
-        if (!(player.level().getBlockEntity(p.pos()) instanceof TheaterScreenBlockEntity be)) return;
+        if (!(player.level().getBlockEntity(p.pos()) instanceof VideoScreenBlockEntity be)) return;
         long v = p.value();
         switch (p.action()) {
             case "play" -> be.play(p.text(), v);
@@ -55,11 +57,23 @@ public final class Network {
             case "volume" -> be.setVolume((int) v);
             case "mode" -> be.setMode((int) v);
             case "ended" -> be.ended(p.text(), v);
+            // a TV's own folder, its shape, and the shape of the video it plays (told by the game that plays it)
+            case "folder" -> {
+                if (be instanceof TvBlockEntity tv) tv.setFolder(p.text());
+            }
+            case "shape" -> {
+                if (be instanceof TvBlockEntity tv) tv.setShape((int) v);
+            }
+            case "aspect" -> {
+                if (be instanceof TvBlockEntity tv) tv.setAspect(v / 1000f);
+            }
+            // every speaker around joins this theater screen
             case "link" -> {
+                if (!(be instanceof TheaterScreenBlockEntity)) return;
                 int n = 0;
                 double r = Math.clamp(v, 4, 128);
                 for (SpeakerBlockEntity s : Tracked.all(player.level(), SpeakerBlockEntity.class)) {
-                    if (s.getBlockPos().distSqr(p.pos()) <= r * r || s.getBlockPos().getCenter().distanceToSqr(be.screenCenter()) <= r * r) {
+                    if (s.getBlockPos().distSqr(p.pos()) <= r * r || Vec3.atCenterOf(s.getBlockPos()).distanceToSqr(be.screenCenter()) <= r * r) {
                         if (!s.linkedTo(p.pos())) s.link(p.pos());
                         n++;
                     }

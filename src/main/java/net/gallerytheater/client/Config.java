@@ -26,8 +26,16 @@ public final class Config {
     public boolean pauseWithGame = true;
     /** Pictures in frames glow (always bright); off: they're lit like the room. */
     public boolean glowingPictures = true;
-    /** How far the speakers carry (blocks). */
+    /** How far the theater's speakers carry (blocks). */
     public int speakerRange = 48;
+    /** How far a TV's own sound carries (blocks). */
+    public int tvSoundRange = 16;
+    /** The most TVs that play (decode) at once: the nearest ones in view; the rest hold their picture. */
+    public int maxTvs = 16;
+    /** A TV's picture: 0 = by its size (small TVs need few pixels), else 240, 360, 480 or 720. */
+    public int tvQuality = 0;
+    /** Let the graphics card decode videos (lighter on the processor with lots of screens; off if a video looks wrong). */
+    public boolean gpuDecoding = false;
     /** Gallery: newest first, else by name. */
     public boolean sortNewest = true;
     /** The frame size, style and slideshow the gallery remembers for the next frame. */
@@ -71,6 +79,9 @@ public final class Config {
         if (maxFps != 24 && maxFps != 30 && maxFps != 60) maxFps = 30;
         if (pictureQuality != 512 && pictureQuality != 1024 && pictureQuality != 2048) pictureQuality = 1024;
         speakerRange = Math.clamp(speakerRange, 16, 128);
+        tvSoundRange = Math.clamp(tvSoundRange, 8, 48);
+        maxTvs = Math.clamp(maxTvs, 1, 64);
+        if (tvQuality != 0 && tvQuality != 240 && tvQuality != 360 && tvQuality != 480 && tvQuality != 720) tvQuality = 0;
         frameSize = Math.clamp(frameSize, 1, 48);
     }
 

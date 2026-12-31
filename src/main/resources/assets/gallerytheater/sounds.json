@@ -1,9 +1,352 @@
 {
-  "stream": {
+  "stream_8": {
     "sounds": [
       {
         "name": "fabric-sound-api-v1:empty",
-        "stream": true
+        "stream": true,
+        "attenuation_distance": 8
+      }
+    ]
+  },
+  "stream_12": {
+    "sounds": [
+      {
+        "name": "fabric-sound-api-v1:empty",
+        "stream": true,
+        "attenuation_distance": 12
+      }
+    ]
+  },
+  "stream_16": {
+    "sounds": [
+      {
+        "name": "fabric-sound-api-v1:empty",
+        "stream": true,
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "stream_20": {
+    "sounds": [
+      {
+        "name": "fabric-sound-api-v1:empty",
+        "stream": true,
+        "attenuation_distance": 20
+      }
+    ]
+  },
+  "stream_24": {
+    "sounds": [
+      {
+        "name": "fabric-sound-api-v1:empty",
+        "stream": true,
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "stream_28": {
+    "sounds": [
+      {
+        "name": "fabric-sound-api-v1:empty",
+        "stream": true,
+        "attenuation_distance": 28
+      }
+    ]
+  },
+  "stream_32": {
+    "sounds": [
+      {
+        "name": "fabric-sound-api-v1:empty",
+        "stream": true,
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "stream_36": {
+    "sounds": [
+      {
+        "name": "fabric-sound-api-v1:empty",
+        "stream": true,
+        "attenuation_distance": 36
+      }
+    ]
+  },
+  "stream_40": {
+    "sounds": [
+      {
+        "name": "fabric-sound-api-v1:empty",
+        "stream": true,
+        "attenuation_distance": 40
+      }
+    ]
+  },
+  "stream_44": {
+    "sounds": [
+      {
+        "name": "fabric-sound-api-v1:empty",
+        "stream": true,
+        "attenuation_distance": 44
+      }
+    ]
+  },
+  "stream_48": {
+    "sounds": [
+      {
+        "name": "fabric-sound-api-v1:empty",
+        "stream": true,
+        "attenuation_distance": 48
+      }
+    ]
+  },
+  "stream_52": {
+    "sounds": [
+      {
+        "name": "fabric-sound-api-v1:empty",
+        "stream": true,
+        "attenuation_distance": 52
+      }
+    ]
+  },
+  "stream_56": {
+    "sounds": [
+      {
+        "name": "fabric-sound-api-v1:empty",
+        "stream": true,
+        "attenuation_distance": 56
+      }
+    ]
+  },
+  "stream_60": {
+    "sounds": [
+      {
+        "name": "fabric-sound-api-v1:empty",
+        "stream": true,
+        "attenuation_distance": 60
+      }
+    ]
+  },
+  "stream_64": {
+    "sounds": [
+      {
+        "name": "fabric-sound-api-v1:empty",
+        "stream": true,
+        "attenuation_distance": 64
+      }
+    ]
+  },
+  "stream_68": {
+    "sounds": [
+      {
+        "name": "fabric-sound-api-v1:empty",
+        "stream": true,
+        "attenuation_distance": 68
+      }
+    ]
+  },
+  "stream_72": {
+    "sounds": [
+      {
+        "name": "fabric-sound-api-v1:empty",
+        "stream": true,
+        "attenuation_distance": 72
+      }
+    ]
+  },
+  "stream_76": {
+    "sounds": [
+      {
+        "name": "fabric-sound-api-v1:empty",
+        "stream": true,
+        "attenuation_distance": 76
+      }
+    ]
+  },
+  "stream_80": {
+    "sounds": [
+      {
+        "name": "fabric-sound-api-v1:empty",
+        "stream": true,
+        "attenuation_distance": 80
+      }
+    ]
+  },
+  "stream_84": {
+    "sounds": [
+      {
+        "name": "fabric-sound-api-v1:empty",
+        "stream": true,
+        "attenuation_distance": 84
+      }
+    ]
+  },
+  "stream_88": {
+    "sounds": [
+      {
+        "name": "fabric-sound-api-v1:empty",
+        "stream": true,
+        "attenuation_distance": 88
+      }
+    ]
+  },
+  "stream_92": {
+    "sounds": [
+      {
+        "name": "fabric-sound-api-v1:empty",
+        "stream": true,
+        "attenuation_distance": 92
+      }
+    ]
+  },
+  "stream_96": {
+    "sounds": [
+      {
+        "name": "fabric-sound-api-v1:empty",
+        "stream": true,
+        "attenuation_distance": 96
+      }
+    ]
+  },
+  "stream_100": {
+    "sounds": [
+      {
+        "name": "fabric-sound-api-v1:empty",
+        "stream": true,
+        "attenuation_distance": 100
+      }
+    ]
+  },
+  "stream_104": {
+    "sounds": [
+      {
+        "name": "fabric-sound-api-v1:empty",
+        "stream": true,
+        "attenuation_distance": 104
+      }
+    ]
+  },
+  "stream_108": {
+    "sounds": [
+      {
+        "name": "fabric-sound-api-v1:empty",
+        "stream": true,
+        "attenuation_distance": 108
+      }
+    ]
+  },
+  "stream_112": {
+    "sounds": [
+      {
+        "name": "fabric-sound-api-v1:empty",
+        "stream": true,
+        "attenuation_distance": 112
+      }
+    ]
+  },
+  "stream_116": {
+    "sounds": [
+      {
+        "name": "fabric-sound-api-v1:empty",
+        "stream": true,
+        "attenuation_distance": 116
+      }
+    ]
+  },
+  "stream_120": {
+    "sounds": [
+      {
+        "name": "fabric-sound-api-v1:empty",
+        "stream": true,
+        "attenuation_distance": 120
+      }
+    ]
+  },
+  "stream_124": {
+    "sounds": [
+      {
+        "name": "fabric-sound-api-v1:empty",
+        "stream": true,
+        "attenuation_distance": 124
+      }
+    ]
+  },
+  "stream_128": {
+    "sounds": [
+      {
+        "name": "fabric-sound-api-v1:empty",
+        "stream": true,
+        "attenuation_distance": 128
+      }
+    ]
+  },
+  "stream_132": {
+    "sounds": [
+      {
+        "name": "fabric-sound-api-v1:empty",
+        "stream": true,
+        "attenuation_distance": 132
+      }
+    ]
+  },
+  "stream_136": {
+    "sounds": [
+      {
+        "name": "fabric-sound-api-v1:empty",
+        "stream": true,
+        "attenuation_distance": 136
+      }
+    ]
+  },
+  "stream_140": {
+    "sounds": [
+      {
+        "name": "fabric-sound-api-v1:empty",
+        "stream": true,
+        "attenuation_distance": 140
+      }
+    ]
+  },
+  "stream_144": {
+    "sounds": [
+      {
+        "name": "fabric-sound-api-v1:empty",
+        "stream": true,
+        "attenuation_distance": 144
+      }
+    ]
+  },
+  "stream_148": {
+    "sounds": [
+      {
+        "name": "fabric-sound-api-v1:empty",
+        "stream": true,
+        "attenuation_distance": 148
+      }
+    ]
+  },
+  "stream_152": {
+    "sounds": [
+      {
+        "name": "fabric-sound-api-v1:empty",
+        "stream": true,
+        "attenuation_distance": 152
+      }
+    ]
+  },
+  "stream_156": {
+    "sounds": [
+      {
+        "name": "fabric-sound-api-v1:empty",
+        "stream": true,
+        "attenuation_distance": 156
+      }
+    ]
+  },
+  "stream_160": {
+    "sounds": [
+      {
+        "name": "fabric-sound-api-v1:empty",
+        "stream": true,
+        "attenuation_distance": 160
       }
     ]
   }

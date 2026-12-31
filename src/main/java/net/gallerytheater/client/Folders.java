@@ -44,6 +44,17 @@ public final class Folders {
         return s.isBlank() ? d : path(s, d);
     }
 
+    /** A TV's folder: a full path as it is, a plain name inside the main videos folder. Null if none is set. */
+    public static Path tvFolder(String s) {
+        if (s == null || s.isBlank()) return null;
+        try {
+            Path p = Path.of(s.replace("\"", "").trim());
+            return p.isAbsolute() ? p : videos().resolve(p);
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
     /** A typed path, or the fallback if it isn't one. */
     public static Path path(String s, Path fallback) {
         try {

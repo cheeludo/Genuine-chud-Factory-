@@ -3,27 +3,25 @@ package net.gallerytheater.client;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.gallerytheater.GalleryTheater;
-import net.gallerytheater.client.gallery.GalleryScreen;
 import net.gallerytheater.client.gallery.Images;
-import net.gallerytheater.client.theater.ControlsScreen;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.PauseScreen;
+import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
-import org.lwjgl.glfw.GLFW;
-import org.lwjgl.glfw.GLFWDropCallback;
 
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Consumer;
 
 /**
- * Drag pictures and videos from Explorer onto the game window: pictures are copied into your gallery folder, videos
- * into your videos folder (folders too: everything in them). Works in the gallery, the theater controls, or just
- * while playing; other game screens (resource packs, worlds) keep their own drop.
+ * Drag pictures and videos from your file manager onto the game window: pictures are copied into your gallery folder,
+ * videos into your videos folder (or the folder of the TV whose controls are open); a dropped folder becomes an album.
+ * Works in the gallery, the theater / TV controls, the settings, on the pause menu, or just while playing; other game
+ * screens (resource packs, worlds) keep their own drop.
  */
 @Environment(EnvType.CLIENT)
 public final class DropImport {
-    private static GLFWDropCallback previous;
-    private static boolean installed;
     /** For the screens: "Adding 12 of 40…", then "Added 40 pictures" (and when). */
     public static volatile String status = "";
     public static volatile long statusAt;
@@ -34,57 +32,63 @@ public final class DropImport {
     private DropImport() {
     }
 
-    /** Hooks the window's drop (once the window exists), keeping the game's own drop for its other screens. */
-    public static void install(Minecraft mc) {
-        if (installed) return;
-        installed = true;
-        long window = mc.getWindow().handle();
-        GLFWDropCallback mine = GLFWDropCallback.create((win, count, names) -> {
-            List<Path> paths = new ArrayList<>();
-            for (int i = 0; i < count; i++) {
-                try {
-                    paths.add(Path.of(GLFWDropCallback.getName(names, i)));
-                } catch (Exception ignored) {
-                }
-            }
-            var screen = mc.gui.screen();
-            if (screen == null || screen instanceof GalleryScreen || screen instanceof ControlsScreen || screen instanceof SettingsScreen) {
-                importFiles(paths);
-            } else if (previous != null) {
-                previous.invoke(win, count, names);
-            }
-        });
-        GLFWDropCallback old = GLFW.glfwSetDropCallback(window, mine);
-        previous = old;
-        GalleryTheater.LOGGER.info("[gallerytheater] drag and drop ready (game's own drop kept: {})", old != null);
+    /** A drop the game itself would ignore (no screen open, or the pause menu): the mod takes it. True if it did. */
+    public static boolean takeDrop(List<String> names) {
+        Minecraft mc = Minecraft.getInstance();
+        Screen s = mc.gui.screen();
+        if (mc.level == null || (s != null && !(s instanceof PauseScreen))) return false;
+        importFiles(paths(names));
+        return true;
     }
 
-    public static boolean installed() {
-        return installed;
+    public static List<Path> paths(List<String> names) {
+        List<Path> paths = new ArrayList<>();
+        for (String n : names) {
+            try {
+                paths.add(Path.of(n));
+            } catch (Exception ignored) {
+            }
+        }
+        return paths;
     }
 
-    /** Copies the dropped files in the background. */
+    /** Shows a message on the mod's screens for a few seconds. */
+    public static void say(String message) {
+        status = message;
+        statusAt = System.currentTimeMillis();
+    }
+
+    /** Copies the dropped files in the background: pictures to the gallery, videos to the videos folder. */
     public static void importFiles(List<Path> paths) {
+        importFiles(paths, Folders.videos(), null);
+    }
+
+    /**
+     * Copies the dropped files in the background: pictures to the gallery, videos to {@code videoFolder}.
+     *
+     * @param after told the result on the game's thread when it's done (may be null)
+     */
+    public static void importFiles(List<Path> paths, Path videoFolder, Consumer<Importer.Result> after) {
         if (paths.isEmpty()) return;
         busy = true;
-        status = "Adding " + paths.size() + (paths.size() == 1 ? " file…" : " files…");
-        statusAt = System.currentTimeMillis();
+        say("Adding " + paths.size() + (paths.size() == 1 ? " file…" : " files…"));
         Thread t = new Thread(() -> {
-            Importer.Result r = Importer.copy(paths, Folders.gallery(), Folders.videos(), m -> status = m);
-            last = r;
+            Importer.Result r = Importer.copy(paths, Folders.gallery(), videoFolder, m -> status = m);
             for (String err : r.errors()) GalleryTheater.LOGGER.warn("[gallerytheater] could not copy {}", err);
-            busy = false;
             Images.relist(Folders.gallery());
             StringBuilder sb = new StringBuilder();
             if (r.pictures() > 0) sb.append("Added ").append(r.pictures()).append(r.pictures() == 1 ? " picture" : " pictures");
             if (r.videos() > 0) sb.append(sb.isEmpty() ? "Added " : " and ").append(r.videos()).append(r.videos() == 1 ? " video" : " videos");
             if (sb.isEmpty()) sb.append("Nothing added: drop pictures (jpg, png, webp, heic…) or videos (mp4, mkv, mov…)");
             if (r.failed() > 0) sb.append(" · ").append(r.failed()).append(" couldn't be copied");
-            status = sb.toString();
-            statusAt = System.currentTimeMillis();
+            say(sb.toString());
+            last = r;
+            busy = false;
             Minecraft mc = Minecraft.getInstance();
             mc.execute(() -> {
-                if (mc.player != null && mc.gui.screen() == null) mc.player.sendSystemMessage(Component.literal("🖼 " + status).withColor(0xFFB8E0FF));
+                Screen s = mc.gui.screen();
+                if (mc.player != null && (s == null || s instanceof PauseScreen)) mc.player.sendSystemMessage(Component.literal("🖼 " + status).withColor(0xFFB8E0FF));
+                if (after != null) after.accept(r);
             });
         }, "gallerytheater-import");
         t.setDaemon(true);

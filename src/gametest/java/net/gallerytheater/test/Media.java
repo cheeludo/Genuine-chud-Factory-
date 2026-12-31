@@ -93,6 +93,55 @@ final class Media {
         Files.write(f, out);
     }
 
+    // ---------------------------------------------------------------- the TVs' folders
+    /** TVs in the test, each with its own folder and colour; odd ones play tall (portrait) videos. */
+    static final int TV_COUNT = 12;
+    static final int[] TV_COLORS = {0xFF0000, 0x00C800, 0x0000FF, 0xFFFF00, 0x00FFFF, 0xFF00FF, 0xFF8000, 0x8000FF, 0xFFFFFF, 0x808080, 0x80FF00, 0xFF80C0};
+    /** TV 4's folder has two videos: this (wide, cyan) and then a tall magenta one. */
+    static final int TV4_SECOND_COLOR = 0xFF00FF;
+
+    static Path tvFolder(Path root, int i) {
+        return root.resolve("tvs").resolve(String.format("tv%02d", i));
+    }
+
+    static boolean tvTall(int i) {
+        return i % 2 == 1;
+    }
+
+    private static void colorVideo(Path f, int rgb, boolean tall, double seconds, int tone) throws Exception {
+        Files.createDirectories(f.getParent());
+        String size = tall ? "360x640" : "640x360";
+        List<String> a = new ArrayList<>(List.of("-f", "lavfi", "-i", String.format("color=c=0x%06X:size=%s:rate=30:duration=%s", rgb, size, seconds)));
+        if (tone > 0) a.addAll(List.of("-f", "lavfi", "-i", "sine=frequency=" + tone + ":sample_rate=48000:duration=" + seconds));
+        a.addAll(List.of("-c:v", "libx264", "-preset", "veryfast", "-pix_fmt", "yuv420p"));
+        if (tone > 0) a.addAll(List.of("-c:a", "aac", "-shortest"));
+        a.add(f.toString());
+        ffmpeg(a.toArray(new String[0]));
+    }
+
+    static void makeTvs(Path root) throws Exception {
+        for (int i = 0; i < TV_COUNT; i++) {
+            Path dir = tvFolder(root, i);
+            if (i == 4) {
+                colorVideo(dir.resolve("1_wide.mp4"), TV_COLORS[4], false, 4, 400);
+                colorVideo(dir.resolve("2_tall.mp4"), TV4_SECOND_COLOR, true, 4, 600);
+            } else if (i == 3) {
+                // a phone video: stored on its side with a note to turn it
+                Path flat = dir.resolve("flat_tmp.mp4");
+                colorVideo(flat, TV_COLORS[3], false, 8, 450);
+                ffmpeg("-display_rotation:v:0", "90", "-i", flat.toString(), "-c", "copy", dir.resolve("phone.mp4").toString());
+                Files.delete(flat);
+            } else if (i == 7) {
+                colorVideo(dir.resolve("Album").resolve("clip.mp4"), TV_COLORS[7], tvTall(7), 8, 650);
+                Files.writeString(dir.resolve("notes.txt"), "not a video");
+            } else {
+                colorVideo(dir.resolve("clip.mp4"), TV_COLORS[i], tvTall(i), 8, i == 2 ? 0 : 300 + i * 50);
+            }
+        }
+        // a clip to drop onto a TV
+        colorVideo(root.resolve("drop").resolve("for_tv.mp4"), 0x202020, false, 2, 0);
+    }
+
     /** Everything; returns how many pictures the gallery has. */
     static int make(Path gallery, Path videos, Path drop) throws Exception {
         Files.createDirectories(gallery);
@@ -143,6 +192,7 @@ final class Media {
         ffmpeg("-f", "lavfi", "-i", "color=c=blue:size=640x360:rate=25:duration=4", "-c:v", "libvpx-vp9", "-deadline", "realtime", videos.resolve("e_silent.webm").toString());
         ffmpeg("-f", "lavfi", "-i", "sine=frequency=440:duration=5", videos.resolve("f_song.mp3").toString());
         ffmpeg("-f", "lavfi", "-i", "color=c=green:size=640x360:rate=30:duration=2", "-c:v", "libx264", "-preset", "veryfast", "-pix_fmt", "yuv420p", drop.resolve("dropped_clip.mp4").toString());
+        makeTvs(gallery.getParent());
         return n;
     }
 }

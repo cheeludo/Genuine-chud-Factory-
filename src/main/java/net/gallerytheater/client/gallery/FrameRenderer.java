@@ -45,10 +45,12 @@ public class FrameRenderer implements BlockEntityRenderer<PictureFrameBlockEntit
         return new State();
     }
 
+    @Override
     public boolean shouldRenderOffScreen() {
         return true; // a big picture reaches far past its block
     }
 
+    @Override
     public int getViewDistance() {
         return 192;
     }

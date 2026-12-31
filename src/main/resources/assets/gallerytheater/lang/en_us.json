@@ -1,9 +1,10 @@
 {
   "block.gallerytheater.picture_frame": "Picture Frame",
   "block.gallerytheater.theater_screen": "Theater Screen",
+  "block.gallerytheater.tv": "TV",
   "block.gallerytheater.speaker": "Speaker",
   "item.gallerytheater.remote": "Theater Remote",
   "key.category.gallerytheater.main": "Gallery & Theater",
   "key.gallerytheater.gallery": "Open the gallery",
-  "key.gallerytheater.theater": "Theater controls (nearest screen)"
+  "key.gallerytheater.theater": "Screen controls (nearest theater screen or TV)"
 }

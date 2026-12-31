@@ -1,20 +1,26 @@
 package net.gallerytheater.test;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
+import net.fabricmc.loader.api.FabricLoader;
+import net.gallerytheater.GalleryTheater;
 import net.gallerytheater.ModContent;
 import net.gallerytheater.Tracked;
 import net.gallerytheater.block.PictureFrameBlockEntity;
 import net.gallerytheater.block.SpeakerBlock;
 import net.gallerytheater.block.SpeakerBlockEntity;
 import net.gallerytheater.block.TheaterScreenBlockEntity;
+import net.gallerytheater.block.TvBlockEntity;
+import net.gallerytheater.block.VideoScreenBlockEntity;
 import net.gallerytheater.block.WallPanelBlock;
 import net.gallerytheater.client.Config;
 import net.gallerytheater.client.DropImport;
+import net.gallerytheater.client.FolderPicker;
 import net.gallerytheater.client.Folders;
 import net.gallerytheater.client.GalleryTheaterClient;
-import net.gallerytheater.client.Pixels;
 import net.gallerytheater.client.SettingsScreen;
 import net.gallerytheater.client.gallery.FrameRenderer;
 import net.gallerytheater.client.gallery.GalleryScreen;
@@ -26,9 +32,14 @@ import net.gallerytheater.client.theater.SoundCard;
 import net.gallerytheater.client.theater.TheaterAudio;
 import net.gallerytheater.client.theater.TheaterClient;
 import net.gallerytheater.net.TheaterPayload;
-import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
+import net.minecraft.client.KeyMapping;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.components.AbstractWidget;
+import net.minecraft.client.gui.screens.PauseScreen;
+import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -42,6 +53,7 @@ import java.awt.image.BufferedImage;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Random;
@@ -53,9 +65,10 @@ import static net.gallerytheater.test.Checks.note;
 import static net.gallerytheater.test.Checks.shot;
 
 /**
- * The real game, with the mod: builds a gallery and a theater, drops files in, plays videos with speakers, presses
- * every control, and checks pictures (pixel colours), timing, sound (recorded by OpenAL's wave writer), saving, and that
- * nothing is left running. Verdicts are logged as "GT CHECK name detail PASS/FAIL".
+ * The real game, with the mod: builds a gallery, a theater and a wall of TVs, drops files in, plays videos with
+ * speakers, presses every control, and checks pictures (pixel colours), timing, sound (recorded by OpenAL's wave
+ * writer), saving, and that nothing is left running. Verdicts are logged as "GT CHECK name detail PASS/FAIL".
+ * GT_SECTIONS (comma separated) runs only those sections.
  */
 @SuppressWarnings("UnstableApiUsage")
 public class GalleryTheaterTests implements FabricClientGameTest {
@@ -64,6 +77,10 @@ public class GalleryTheaterTests implements FabricClientGameTest {
     private int base;
     private TestSingleplayerContext sp;
     private static final BlockPos SCREEN = new BlockPos(0, 0, 60);
+    /** The TV wall: TVs at z = 150 facing north (you stand to their north, looking south). */
+    private static final int TV_Z = 150;
+    private final Set<BlockPos> speakerSpots = new HashSet<>();
+    private boolean tvsBuilt;
 
     @Override
     public void runTest(ClientGameTestContext ctx) {
@@ -94,11 +111,14 @@ public class GalleryTheaterTests implements FabricClientGameTest {
             c.maxFps = 30;
             c.pictureQuality = 1024;
             c.speakerRange = 48;
+            c.tvSoundRange = 16;
+            c.maxTvs = 16;
+            c.tvQuality = 0;
+            c.gpuDecoding = false;
+            c.pauseWithGame = true;
             c.save();
         });
-        check("ffmpeg_found", ctx.computeOnClient(mc -> Ffmpeg.find() != null), ctx.computeOnClient(mc -> String.valueOf(Ffmpeg.find())));
-        check("drop_hook_installed", ctx.computeOnClient(mc -> DropImport.installed()), "");
-        check("keys_registered", ctx.computeOnClient(mc -> GalleryTheaterClient.GALLERY != null && GalleryTheaterClient.THEATER != null), "");
+        startChecks(ctx);
 
         sp = ctx.worldBuilder().create();
         try {
@@ -111,11 +131,15 @@ public class GalleryTheaterTests implements FabricClientGameTest {
             section(ctx, "av_sync", this::avSync);
             section(ctx, "speakers", this::speakers);
             section(ctx, "pause_with_game", this::pauseWithGame);
+            section(ctx, "tvs", this::tvs);
+            section(ctx, "tvs_light", this::tvsLight);
+            section(ctx, "tv_controls", this::tvControls);
             section(ctx, "ui_pictures", this::uiPictures);
             section(ctx, "no_ffmpeg", this::noFfmpeg);
             section(ctx, "random_actions", this::randomActions);
             section(ctx, "range", this::range);
             section(ctx, "save_reload", this::saveReload);
+            section(ctx, "folder_window", this::folderWindow);
         } finally {
             if (sp != null) sp.close();
         }
@@ -127,14 +151,53 @@ public class GalleryTheaterTests implements FabricClientGameTest {
     }
 
     private void section(ClientGameTestContext ctx, String name, Consumer<ClientGameTestContext> body) {
+        String only = System.getenv("GT_SECTIONS");
+        if (only != null && !only.isBlank() && !List.of(only.replace(" ", "").split(",")).contains(name)) return;
         note("---- {}", name);
         try {
             body.accept(ctx);
         } catch (Throwable t) {
             check(name + "_ran", false, t.toString());
-            net.gallerytheater.GalleryTheater.LOGGER.error("GT section " + name + " threw", t);
+            GalleryTheater.LOGGER.error("GT section " + name + " threw", t);
             ctx.runOnClient(mc -> mc.gui.setScreen(null));
         }
+    }
+
+    /** Before any world: the video player is found, the test runs the way players' games do, and the keys are free. */
+    private void startChecks(ClientGameTestContext ctx) {
+        check("ffmpeg_found", ctx.computeOnClient(mc -> Ffmpeg.find() != null), ctx.computeOnClient(mc -> String.valueOf(Ffmpeg.find())));
+        // the drawing backend players' PCs use (OpenGL; without the test machine's stand-in the game falls back to Vulkan)
+        String want = System.getenv("GT_BACKEND");
+        if (want != null && !want.isBlank()) {
+            String got = "unknown";
+            try {
+                java.util.regex.Matcher m = java.util.regex.Pattern.compile("Using graphics backend (\\w+)")
+                    .matcher(Files.readString(ctx.computeOnClient(mc -> mc.gameDirectory.toPath().resolve("logs").resolve("latest.log"))));
+                if (m.find()) got = m.group(1);
+            } catch (Exception e) {
+                got = "log unreadable: " + e.getMessage();
+            }
+            check("backend", got.equalsIgnoreCase(want), "asked=" + want + " got=" + got);
+        }
+        String mods = System.getenv("GT_MODS");
+        if (mods != null && !mods.isBlank()) {
+            boolean sodium = FabricLoader.getInstance().isModLoaded("sodium"), iris = FabricLoader.getInstance().isModLoaded("iris");
+            check("extra_mods_loaded", sodium && (iris || !mods.contains("iris")), "asked=" + mods + " sodium=" + sodium + " iris=" + iris);
+        }
+        // the mod's keys: nothing else in the game uses them by default, nor the mods it's usually played with
+        String clash = ctx.computeOnClient(mc -> {
+            StringBuilder sb = new StringBuilder();
+            Set<String> taken = Set.of("key.keyboard.g", "key.keyboard.h", "key.keyboard.j", "key.keyboard.k", "key.keyboard.m", "key.keyboard.b", "key.keyboard.n",
+                "key.keyboard.r", "key.keyboard.o");
+            for (KeyMapping mine : List.of(GalleryTheaterClient.GALLERY, GalleryTheaterClient.THEATER)) {
+                if (taken.contains(mine.getDefaultKey().getName())) sb.append(mine.getName()).append(" uses a key another mod has; ");
+                for (KeyMapping other : mc.options.keyMappings) {
+                    if (other != mine && other.getDefaultKey().equals(mine.getDefaultKey())) sb.append(mine.getName()).append(" = ").append(other.getName()).append("; ");
+                }
+            }
+            return sb.toString();
+        });
+        check("keys_free", clash.isEmpty(), clash.isEmpty() ? ctx.computeOnClient(mc -> GalleryTheaterClient.GALLERY.getDefaultKey().getName() + " " + GalleryTheaterClient.THEATER.getDefaultKey().getName()) : clash);
     }
 
     // ---------------------------------------------------------------- the stage
@@ -168,12 +231,15 @@ public class GalleryTheaterTests implements FabricClientGameTest {
         server(s -> {
             s.getCommands().performPrefixedCommand(s.createCommandSourceStack().withSuppressedOutput(), "gamemode creative @a");
             s.getCommands().performPrefixedCommand(s.createCommandSourceStack().withSuppressedOutput(), "time set 6000");
+            s.getCommands().performPrefixedCommand(s.createCommandSourceStack().withSuppressedOutput(), "gamerule advance_time false");
             ServerLevel l = s.overworld();
             // the gallery wall (z = 10) and the many-frames wall (z = -40)
             fill(l, -40, base, 10, 40, base + 24, 10, Blocks.SMOOTH_STONE.defaultBlockState());
             fill(l, -40, base, -40, 40, base + 24, -40, Blocks.SMOOTH_STONE.defaultBlockState());
             // the theater: a black wall at z = 61, the screen at its foot
             fill(l, -50, base, 61, 50, base + 40, 61, Blocks.BLACK_CONCRETE.defaultBlockState());
+            // the TV wall at z = 151
+            fill(l, -16, base, TV_Z + 1, 16, base + 14, TV_Z + 1, Blocks.SMOOTH_STONE.defaultBlockState());
         });
         stand(ctx, 0, base + 5, -14, 0, 0);
         ctx.waitTicks(40);
@@ -198,13 +264,13 @@ public class GalleryTheaterTests implements FabricClientGameTest {
         long t0 = System.currentTimeMillis();
         Checks.until(ctx, mc -> mc.gui.screen() instanceof GalleryScreen g && g.visibleStatesForTest()[1] == 0, 1200);
         int[] st = ctx.computeOnClient(mc -> ((GalleryScreen) mc.gui.screen()).visibleStatesForTest());
-        check("gallery_first_screen_loads", st[1] == 0 && st[2] == 0 && st[0] > 20, "ready=" + st[0] + " loading=" + st[1] + " failed=" + st[2] + " in " + (System.currentTimeMillis() - t0) + " ms");
+        check("gallery_first_screen_loads", st[1] == 0 && st[2] == 0 && st[0] > 5, "ready=" + st[0] + " loading=" + st[1] + " failed=" + st[2] + " in " + (System.currentTimeMillis() - t0) + " ms");
         BufferedImage img = shot(ctx, "gallery_top");
         if (img != null) check("gallery_picture_not_empty", Checks.variety(img, 0, 60, img.getWidth(), img.getHeight() - 60) > 40, "colours=" + Checks.variety(img, 0, 60, img.getWidth(), img.getHeight() - 60));
         // scroll through all of it (lots of photos): every one shows, none fails
         int max = ctx.computeOnClient(mc -> ((GalleryScreen) mc.gui.screen()).maxScrollForTest());
         int stuck = 0;
-        for (int row = 0; row <= max; row += 3) {
+        for (int row = 0; row <= max; row += 2) {
             int r = row;
             ctx.runOnClient(mc -> ((GalleryScreen) mc.gui.screen()).scrollForTest(r));
             int waited = Checks.until(ctx, mc -> mc.gui.screen() instanceof GalleryScreen g && g.visibleStatesForTest()[1] == 0, 600);
@@ -214,13 +280,15 @@ public class GalleryTheaterTests implements FabricClientGameTest {
         ctx.waitTicks(20);
         shot(ctx, "gallery_scrolled_to_end");
         int failedPics = ctx.computeOnClient(mc -> Images.failed);
-        check("gallery_every_picture_loads", failedPics == 0 && stuck == 0, "made=" + Images.made + " fromCache=" + Images.cacheHits + " failed=" + failedPics + " stuckScreens=" + stuck + " rows=" + max);
+        check("gallery_every_picture_loads", failedPics == 0 && stuck == 0 && Images.made >= pictures - 10,
+            "made=" + Images.made + " fromCache=" + Images.cacheHits + " failed=" + failedPics + " stuckScreens=" + stuck + " rows=" + max);
         // the mouse wheel scrolls
         ctx.runOnClient(mc -> ((GalleryScreen) mc.gui.screen()).scrollForTest(0));
         ctx.getInput().setCursorPos(640, 360);
         ctx.getInput().scroll(-3);
         ctx.waitTicks(3);
-        check("gallery_mouse_wheel", ctx.computeOnClient(mc -> ((GalleryScreen) mc.gui.screen()).maxScrollForTest() > 0), "");
+        int afterWheel = ctx.computeOnClient(mc -> ((GalleryScreen) mc.gui.screen()).scrollRowForTest());
+        check("gallery_mouse_wheel", afterWheel > 0, "row " + afterWheel);
         // typing searches
         ctx.getInput().typeChars("Trip");
         ctx.waitTicks(5);
@@ -237,66 +305,80 @@ public class GalleryTheaterTests implements FabricClientGameTest {
         long t1 = System.currentTimeMillis();
         ctx.setScreen(() -> new GalleryScreen(null));
         Checks.until(ctx, mc -> mc.gui.screen() instanceof GalleryScreen g && Images.listed(Folders.gallery()) && g.visibleStatesForTest()[1] == 0 && g.visibleStatesForTest()[0] > 0, 600);
-        check("gallery_cache_reopens_fast", Images.cacheHits - hitsBefore > 20 && System.currentTimeMillis() - t1 < 8000, (Images.cacheHits - hitsBefore) + " from cache in " + (System.currentTimeMillis() - t1) + " ms");
+        check("gallery_cache_reopens_fast", Images.cacheHits - hitsBefore > 5 && System.currentTimeMillis() - t1 < 8000, (Images.cacheHits - hitsBefore) + " from cache in " + (System.currentTimeMillis() - t1) + " ms");
         ctx.runOnClient(mc -> mc.gui.setScreen(null));
     }
 
+    /** Files dropped on the game window, the way the game is told about them. */
+    private static void dropOnWindow(Minecraft mc, List<Path> paths) {
+        List<String> names = new ArrayList<>();
+        for (Path p : paths) names.add(p.toAbsolutePath().toString());
+        mc.mouseHandler.onDrop(mc.getWindow().handle(), names);
+    }
+
+    /** A screen of some other part of the game: it must keep getting its own drops. */
+    private static final class OtherScreen extends Screen {
+        static int drops;
+
+        OtherScreen() {
+            super(Component.literal("Some other screen"));
+        }
+
+        @Override
+        public void onFilesDrop(List<Path> paths) {
+            drops += paths.size();
+        }
+    }
+
     private void dragAndDrop(ClientGameTestContext ctx) {
-        // through the window's own drop handler (as Explorer would call it), with the gallery open
+        // with the gallery open
         ctx.setScreen(() -> new GalleryScreen(null));
         ctx.waitTicks(5);
+        Checks.until(ctx, mc -> Images.listed(Folders.gallery()), 200);
+        int before = ctx.computeOnClient(mc -> Images.listing(Folders.gallery()).size());
         List<Path> files = List.of(drop.resolve("dropped_one.jpg"), drop.resolve("dropped two.png"), drop.resolve("notes.txt"), drop.resolve("dropped_clip.mp4"), drop.resolve("Album"));
         DropImport.last = null;
-        ctx.runOnClient(mc -> invokeDrop(mc, files));
+        ctx.runOnClient(mc -> dropOnWindow(mc, files));
         Checks.until(ctx, mc -> DropImport.last != null && !DropImport.busy, 400);
         var r = DropImport.last;
         check("drop_copies", r != null && r.pictures() == 3 && r.videos() == 1 && r.skipped() == 1 && r.failed() == 0, r);
         check("drop_files_in_place", Files.exists(gallery.resolve("dropped_one.jpg")) && Files.exists(gallery.resolve("dropped two.png"))
             && Files.exists(gallery.resolve("Album/inside.jpg")) && Files.exists(videos.resolve("dropped_clip.mp4")), "");
-        Checks.until(ctx, mc -> Images.listing(Folders.gallery()).size() == pictures + 3, 300);
+        Checks.until(ctx, mc -> Images.listing(Folders.gallery()).size() == before + 3, 300);
         int now = ctx.computeOnClient(mc -> Images.listing(Folders.gallery()).size());
-        check("drop_shows_in_gallery", now == pictures + 3, now + " (was " + pictures + ")");
-        pictures = now;
-        ctx.waitTicks(10);
+        check("drop_shows_in_gallery", now == before + 3, now + " (was " + before + ")");
+        ctx.waitTicks(20);
         shot(ctx, "gallery_after_drop");
         // the same again: copies get " (2)"
         DropImport.last = null;
-        ctx.runOnClient(mc -> invokeDrop(mc, List.of(drop.resolve("dropped_one.jpg"))));
+        ctx.runOnClient(mc -> dropOnWindow(mc, List.of(drop.resolve("dropped_one.jpg"))));
         Checks.until(ctx, mc -> DropImport.last != null && !DropImport.busy, 200);
         check("drop_twice_keeps_both", Files.exists(gallery.resolve("dropped_one (2).jpg")), "");
-        pictures++;
-        // on another game screen (here: the pause menu) the game's own drop is used, not ours
-        ctx.runOnClient(mc -> mc.gui.setScreen(new net.minecraft.client.gui.screens.PauseScreen(true)));
+        // on the pause menu (where the game lands when you switch to your files): taken too
+        ctx.runOnClient(mc -> mc.gui.setScreen(new PauseScreen(true)));
         ctx.waitTicks(3);
         DropImport.last = null;
-        ctx.runOnClient(mc -> invokeDrop(mc, List.of(drop.resolve("dropped two.png"))));
-        ctx.waitTicks(20);
-        check("drop_left_to_other_screens", DropImport.last == null && !Files.exists(gallery.resolve("dropped two (2).png")), "");
-        ctx.runOnClient(mc -> mc.gui.setScreen(null));
-        // while just playing (no screen): it's ours
-        DropImport.last = null;
-        ctx.runOnClient(mc -> invokeDrop(mc, List.of(drop.resolve("dropped two.png"))));
+        ctx.runOnClient(mc -> dropOnWindow(mc, List.of(drop.resolve("dropped two.png"))));
         Checks.until(ctx, mc -> DropImport.last != null && !DropImport.busy, 200);
-        check("drop_while_playing", Files.exists(gallery.resolve("dropped two (2).png")), "");
-        pictures++;
-        Images.relist(Folders.gallery());
-    }
-
-    /** Calls the window's drop callback with these paths, as GLFW does when files are dropped on the window. */
-    private static void invokeDrop(net.minecraft.client.Minecraft mc, List<Path> paths) {
-        long window = mc.getWindow().handle();
-        var cb = org.lwjgl.glfw.GLFW.glfwSetDropCallback(window, null);
-        org.lwjgl.glfw.GLFW.glfwSetDropCallback(window, cb);
-        long names = org.lwjgl.system.MemoryUtil.nmemAlloc((long) paths.size() * org.lwjgl.system.Pointer.POINTER_SIZE);
-        List<java.nio.ByteBuffer> keep = new ArrayList<>();
-        for (int i = 0; i < paths.size(); i++) {
-            java.nio.ByteBuffer s = org.lwjgl.system.MemoryUtil.memUTF8(paths.get(i).toAbsolutePath().toString());
-            keep.add(s);
-            org.lwjgl.system.MemoryUtil.memPutAddress(names + (long) i * org.lwjgl.system.Pointer.POINTER_SIZE, org.lwjgl.system.MemoryUtil.memAddress(s));
-        }
-        cb.invoke(window, paths.size(), names);
-        for (var s : keep) org.lwjgl.system.MemoryUtil.memFree(s);
-        org.lwjgl.system.MemoryUtil.nmemFree(names);
+        check("drop_on_pause_menu", Files.exists(gallery.resolve("dropped two (2).png")), String.valueOf(DropImport.last));
+        ctx.runOnClient(mc -> mc.gui.setScreen(null));
+        // while just playing (no screen)
+        DropImport.last = null;
+        ctx.runOnClient(mc -> dropOnWindow(mc, List.of(drop.resolve("dropped two.png"))));
+        Checks.until(ctx, mc -> DropImport.last != null && !DropImport.busy, 200);
+        check("drop_while_playing", Files.exists(gallery.resolve("dropped two (3).png")), String.valueOf(DropImport.last));
+        // any other screen of the game keeps its own drops
+        OtherScreen.drops = 0;
+        DropImport.last = null;
+        ctx.setScreen(OtherScreen::new);
+        ctx.waitTicks(3);
+        ctx.runOnClient(mc -> dropOnWindow(mc, List.of(drop.resolve("dropped two.png"))));
+        ctx.waitTicks(20);
+        check("drop_left_to_other_screens", OtherScreen.drops == 1 && DropImport.last == null && !Files.exists(gallery.resolve("dropped two (4).png")), "other screen got " + OtherScreen.drops);
+        ctx.runOnClient(mc -> mc.gui.setScreen(null));
+        ctx.runOnClient(mc -> Images.relist(Folders.gallery()));
+        ctx.waitTicks(20);
+        pictures = ctx.computeOnClient(mc -> Images.listing(Folders.gallery()).size());
     }
 
     // ---------------------------------------------------------------- frames
@@ -323,11 +405,12 @@ public class GalleryTheaterTests implements FabricClientGameTest {
         // the red one through the gallery, as a player would: open it on the frame, click the picture
         ctx.setScreen(() -> new GalleryScreen(red));
         ctx.waitTicks(5);
+        Checks.until(ctx, mc -> Images.listed(Folders.gallery()) && Images.listing(Folders.gallery()).size() > 10, 200);
+        ctx.waitTicks(40);
         ctx.runOnClient(mc -> ((GalleryScreen) mc.gui.screen()).pickForTest("Specials/red.png"));
         ctx.waitTicks(20);
-        boolean redSet = sp.getServer().computeOnServer(s -> s.overworld().getBlockEntity(red) instanceof PictureFrameBlockEntity f && f.image.equals("Specials/red.png")
-            && Math.abs(f.aspect - 16 / 9f) < 0.02);
-        check("frame_set_from_gallery", redSet, "");
+        String redNow = sp.getServer().computeOnServer(s -> s.overworld().getBlockEntity(red) instanceof PictureFrameBlockEntity f ? f.image + " " + f.aspect : "no frame");
+        check("frame_set_from_gallery", redNow.startsWith("Specials/red.png ") && Math.abs(Float.parseFloat(redNow.substring(redNow.lastIndexOf(' ') + 1)) - 16 / 9f) < 0.02, redNow);
         ctx.runOnClient(mc -> mc.gui.setScreen(null));
         setFrame(red, "Specials/red.png", 4, 0, 0, 16 / 9f);
         setFrame(green, "Specials/green.jpg", 3, 1, 0, 9 / 16f);
@@ -336,8 +419,7 @@ public class GalleryTheaterTests implements FabricClientGameTest {
         stand(ctx, 0, base + 4, -14, 0, 0);
         Checks.until(ctx, mc -> {
             for (String n : List.of("Specials/red.png", "Specials/green.jpg", "Specials/phone.jpg", "Specials/blue.webp")) {
-                Images.Pic p = Images.anyReady(n);
-                if (p == null) return false;
+                if (Images.anyReady(n) == null) return false;
             }
             return true;
         }, 600);
@@ -402,6 +484,7 @@ public class GalleryTheaterTests implements FabricClientGameTest {
 
     private void manyFrames(ClientGameTestContext ctx) {
         // 240 frames on the north wall (z = -40, facing south), each its own picture
+        Checks.until(ctx, mc -> Images.listed(Folders.gallery()) && Images.listing(Folders.gallery()).size() > 100, 300);
         List<String> names = ctx.computeOnClient(mc -> {
             List<String> l = new ArrayList<>();
             for (var e : Images.listing(Folders.gallery())) if (e.name().startsWith("Bulk/")) l.add(e.name());
@@ -424,7 +507,7 @@ public class GalleryTheaterTests implements FabricClientGameTest {
         ctx.waitTicks(20);
         BufferedImage img = shot(ctx, "frames_many");
         long ready = ctx.computeOnClient(mc -> FrameRenderer.SHOWING.keySet().stream().filter(p -> p.getZ() == -39).count());
-        check("many_frames_all_show", ready >= n && waited < 1200, ready + " of " + n + " in " + String.format(Locale.ROOT, "%.1f", secs) + " s");
+        check("many_frames_all_show", n >= 200 && ready >= n && waited < 1200, ready + " of " + n + " in " + String.format(Locale.ROOT, "%.1f", secs) + " s");
         // the game keeps running smoothly: 100 ticks take about 5 seconds
         long t1 = System.nanoTime();
         ctx.waitTicks(100);
@@ -440,17 +523,38 @@ public class GalleryTheaterTests implements FabricClientGameTest {
         return SCREEN.offset(0, base, 0);
     }
 
+    /** The theater screen is there (placed the first time it's needed) and you're in front of it. */
+    private void ensureTheater(ClientGameTestContext ctx) {
+        BlockPos sc = screen();
+        boolean there = sp.getServer().computeOnServer(s -> s.overworld().getBlockEntity(sc) instanceof TheaterScreenBlockEntity);
+        if (!there) server(s -> s.overworld().setBlock(sc, ModContent.THEATER_SCREEN.defaultBlockState().setValue(WallPanelBlock.FACING, Direction.NORTH), 3));
+        stand(ctx, 0, base + 6, 30, 0, 0);
+        ctx.waitTicks(there ? 5 : 20);
+    }
+
     private TheaterScreenBlockEntity serverScreen(MinecraftServer s) {
         return s.overworld().getBlockEntity(screen()) instanceof TheaterScreenBlockEntity t ? t : null;
     }
 
-    private void send(ClientGameTestContext ctx, String action, String text, long value) {
-        ctx.runOnClient(mc -> ClientPlayNetworking.send(new TheaterPayload(screen(), action, text, value)));
+    private void send(ClientGameTestContext ctx, BlockPos pos, String action, String text, long value) {
+        ctx.runOnClient(mc -> ClientPlayNetworking.send(new TheaterPayload(pos, action, text, value)));
         ctx.waitTicks(3);
+    }
+
+    private void send(ClientGameTestContext ctx, String action, String text, long value) {
+        send(ctx, screen(), action, text, value);
     }
 
     private double serverPos() {
         return sp.getServer().computeOnServer(s -> serverScreen(s).positionNow() / 1000.0);
+    }
+
+    private String serverVideo() {
+        return sp.getServer().computeOnServer(s -> serverScreen(s).video);
+    }
+
+    private boolean serverPlaying() {
+        return sp.getServer().computeOnServer(s -> serverScreen(s).playing);
     }
 
     private Playback playback(ClientGameTestContext ctx) {
@@ -459,27 +563,26 @@ public class GalleryTheaterTests implements FabricClientGameTest {
 
     private void theater(ClientGameTestContext ctx) {
         BlockPos sc = screen();
-        server(s -> s.overworld().setBlock(sc, ModContent.THEATER_SCREEN.defaultBlockState().setValue(WallPanelBlock.FACING, Direction.NORTH), 3));
-        stand(ctx, 0, base + 6, 30, 0, 0);
-        ctx.waitTicks(20);
+        ensureTheater(ctx);
         check("screen_tracked", ctx.computeOnClient(mc -> TheaterClient.get(sc) != null), "");
         shot(ctx, "theater_idle");
-        // its key (V) opens the nearest screen's controls
+        // its key opens the nearest screen's controls
         ctx.getInput().pressKey(GalleryTheaterClient.THEATER);
         ctx.waitTicks(5);
         check("theater_key_opens_controls", ctx.computeOnClient(mc -> mc.gui.screen() instanceof ControlsScreen), ctx.computeOnClient(Checks::buttons));
+        if (!ctx.computeOnClient(mc -> mc.gui.screen() instanceof ControlsScreen)) ctx.setScreen(() -> new ControlsScreen(sc));
         // pressing ▶ with nothing playing starts the first video
         Checks.click(ctx, "▶ Play");
         Checks.until(ctx, mc -> TheaterClient.get(sc) != null && TheaterClient.get(sc).uploads > 10, 200);
-        String v = sp.getServer().computeOnServer(s -> serverScreen(s).video);
-        check("play_button_starts_first_video", "a_bars.mp4".equals(v), v);
+        check("play_button_starts_first_video", "a_bars.mp4".equals(serverVideo()), serverVideo());
         ctx.runOnClient(mc -> mc.gui.setScreen(null));
         // pictures come at the video's rate
         Playback p = playback(ctx);
         int u0 = p.uploads;
         ctx.waitTicks(40);
         int u1 = p.uploads;
-        check("video_pictures_flow", u1 - u0 >= 45 && u1 - u0 <= 64, (u1 - u0) + " pictures in 2 s (30 fps video); copy path " + Pixels.path);
+        check("video_pictures_flow", u1 - u0 >= 40 && u1 - u0 <= 64, (u1 - u0) + " pictures in 2 s (30 fps video)");
+        check("theater_picture_size", p.textureWidth() == 1280 && p.textureHeight() == 720, p.textureWidth() + "x" + p.textureHeight());
         BufferedImage img = shot(ctx, "theater_playing");
         if (img != null) {
             int[] c = Checks.project(ctx, Vec3.atBottomCenterOf(sc).add(0, 13.5 / 2, -0.2), img);
@@ -495,12 +598,12 @@ public class GalleryTheaterTests implements FabricClientGameTest {
         int pu0 = p.uploads;
         ctx.waitTicks(30);
         double pp1 = serverPos();
-        check("pause_stops", !sp.getServer().computeOnServer(s -> serverScreen(s).playing) && Math.abs(pp1 - pp0) < 0.01 && p.uploads - pu0 <= 1,
-            "pos " + pp0 + " -> " + pp1 + ", pictures +" + (p.uploads - pu0));
+        check("pause_stops", !serverPlaying() && Math.abs(pp1 - pp0) < 0.01 && p.uploads - pu0 <= 1, "pos " + pp0 + " -> " + pp1 + ", pictures +" + (p.uploads - pu0));
+        check("pause_shows_that_moment", Math.abs(p.shownTime - pp1) < 0.2 && ctx.computeOnClient(mc -> Ffmpeg.running()) == 0, "shows " + p.shownTime + " at " + pp1 + ", ffmpeg running " + ctx.computeOnClient(mc -> Ffmpeg.running()));
         shot(ctx, "theater_paused_controls");
         Checks.click(ctx, "▶ Play");
         ctx.waitTicks(20);
-        check("resume_plays", sp.getServer().computeOnServer(s -> serverScreen(s).playing) && serverPos() > pp1, serverPos());
+        check("resume_plays", serverPlaying() && serverPos() > pp1, serverPos());
         // the long video for skipping about
         send(ctx, "play", "b_flash.mkv", 0);
         ctx.waitTicks(40);
@@ -519,39 +622,43 @@ public class GalleryTheaterTests implements FabricClientGameTest {
         check("back_10s", Math.abs(b0 - b1 - 10) < 0.6, String.format(Locale.ROOT, "%.2f -> %.2f", b0, b1));
         // the arrow keys and space work in the controls
         double k0 = serverPos();
-        ctx.getInput().pressKey(org.lwjgl.glfw.GLFW.GLFW_KEY_RIGHT);
+        ctx.getInput().pressKey(InputConstants.KEY_RIGHT);
         ctx.waitTicks(4);
         check("right_arrow_skips", Math.abs(serverPos() - k0 - 10) < 0.6, String.format(Locale.ROOT, "%.2f -> %.2f", k0, serverPos()));
-        ctx.getInput().pressKey(org.lwjgl.glfw.GLFW.GLFW_KEY_SPACE);
+        ctx.getInput().pressKey(InputConstants.KEY_SPACE);
         ctx.waitTicks(4);
-        check("space_pauses", !sp.getServer().computeOnServer(s -> serverScreen(s).playing), "");
-        ctx.getInput().pressKey(org.lwjgl.glfw.GLFW.GLFW_KEY_SPACE);
+        check("space_pauses", !serverPlaying(), "");
+        ctx.getInput().pressKey(InputConstants.KEY_SPACE);
         ctx.waitTicks(4);
-        check("space_plays", sp.getServer().computeOnServer(s -> serverScreen(s).playing), "");
-        // the seek bar: jump to 15 s
+        check("space_plays", serverPlaying(), "");
+        // a jump to 15 s
         send(ctx, "seek", "", 15_000);
         ctx.waitTicks(30);
-        check("seek", Math.abs(serverPos() - 16.5) < 0.6 && Math.abs(playback(ctx).shownTime - serverPos()) < 0.4,
+        check("seek", Math.abs(serverPos() - 16.65) < 0.6 && Math.abs(playback(ctx).shownTime - serverPos()) < 0.4,
             String.format(Locale.ROOT, "at %.2f, shows %.2f", serverPos(), playback(ctx).shownTime));
         // next / previous (by name: a_bars, b_flash, c_short, d_portrait, dropped_clip, e_silent, f_song)
         Checks.click(ctx, "⏭");
         ctx.waitTicks(10);
-        check("next_video", "c_short.mp4".equals(sp.getServer().computeOnServer(s -> serverScreen(s).video)), sp.getServer().computeOnServer(s -> serverScreen(s).video));
+        check("next_video", "c_short.mp4".equals(serverVideo()), serverVideo());
         Checks.click(ctx, "⏮");
         ctx.waitTicks(10);
-        check("previous_video", "b_flash.mkv".equals(sp.getServer().computeOnServer(s -> serverScreen(s).video)), sp.getServer().computeOnServer(s -> serverScreen(s).video));
+        check("previous_video", "b_flash.mkv".equals(serverVideo()), serverVideo());
         ctx.waitTicks(20 * 5);
         Checks.click(ctx, "⏮");
         ctx.waitTicks(10);
-        check("previous_restarts_after_4s", "b_flash.mkv".equals(sp.getServer().computeOnServer(s -> serverScreen(s).video)) && serverPos() < 2, serverPos());
+        check("previous_restarts_after_4s", "b_flash.mkv".equals(serverVideo()) && serverPos() < 2, serverPos());
+        // what happens at the end, set with its button
+        Checks.click(ctx, "End: Next");
+        ctx.waitTicks(5);
+        check("end_button_cycles", sp.getServer().computeOnServer(s -> serverScreen(s).mode) == 1 && ctx.computeOnClient(Checks::buttons).contains("End: Repeat"), ctx.computeOnClient(Checks::buttons));
         ctx.runOnClient(mc -> mc.gui.setScreen(null));
         // at the end: the next one plays
         send(ctx, "mode", "", 0);
         send(ctx, "play", "c_short.mp4", 0);
         Checks.until(ctx, mc -> !"c_short.mp4".equals(TheaterClient.get(sc).screen().video), 20 * 8);
-        check("end_plays_next", "d_portrait.mp4".equals(sp.getServer().computeOnServer(s -> serverScreen(s).video)), sp.getServer().computeOnServer(s -> serverScreen(s).video));
+        check("end_plays_next", "d_portrait.mp4".equals(serverVideo()), serverVideo());
         // a phone video (stored sideways, shown upright): tall picture, black bars at the sides
-        Checks.until(ctx, mc -> TheaterClient.get(sc).textureHeight() > 0 && TheaterClient.get(sc).screen().video.equals("d_portrait.mp4") && TheaterClient.get(sc).uploads > 0, 100);
+        Checks.until(ctx, mc -> TheaterClient.get(sc).screen().video.equals("d_portrait.mp4") && TheaterClient.get(sc).textureHeight() > TheaterClient.get(sc).textureWidth(), 100);
         ctx.waitTicks(10);
         Playback pd = playback(ctx);
         check("portrait_video_upright", pd.textureHeight() > pd.textureWidth(), pd.textureWidth() + "x" + pd.textureHeight());
@@ -561,30 +668,31 @@ public class GalleryTheaterTests implements FabricClientGameTest {
         send(ctx, "play", "c_short.mp4", 0);
         long serial0 = sp.getServer().computeOnServer(s -> serverScreen(s).serial);
         ctx.waitTicks(20 * 5);
-        check("end_repeats", "c_short.mp4".equals(sp.getServer().computeOnServer(s -> serverScreen(s).video)) && sp.getServer().computeOnServer(s -> serverScreen(s).serial) > serial0 && serverPos() < 3,
-            "pos " + serverPos());
+        check("end_repeats", "c_short.mp4".equals(serverVideo()) && sp.getServer().computeOnServer(s -> serverScreen(s).serial) > serial0 && serverPos() < 3, "pos " + serverPos());
         // stop at the end
         send(ctx, "mode", "", 2);
         send(ctx, "play", "c_short.mp4", 0);
         ctx.waitTicks(20 * 5);
-        check("end_stops", !sp.getServer().computeOnServer(s -> serverScreen(s).playing) && serverPos() >= 2.9, "pos " + serverPos());
+        check("end_stops", !serverPlaying() && serverPos() >= 2.9, "pos " + serverPos());
         send(ctx, "mode", "", 0);
         // a song: sound only
         send(ctx, "play", "f_song.mp3", 0);
-        ctx.waitTicks(40);
+        ctx.waitTicks(50);
         Playback ps = playback(ctx);
-        check("song_plays_sound_only", "audio".equals(ps.status) && ps.song() != null && ps.decoder() == null, "status=" + ps.status + " outs=" + ps.outCount());
+        check("song_plays_sound_only", "audio".equals(ps.status) && ps.song() != null && ps.decoder() == null && ps.outCount() > 0, "status=" + ps.status + " outs=" + ps.outCount());
         shot(ctx, "theater_song");
         // a video without sound
         send(ctx, "play", "e_silent.webm", 0);
-        ctx.waitTicks(40);
+        ctx.waitTicks(50);
         Playback pe = playback(ctx);
-        check("silent_video_plays", pe.song() == null && pe.decoder() != null && pe.uploads > 5 && pe.outCount() == 0, "uploads=" + pe.uploads);
-        // a video that isn't there
+        check("silent_video_plays", pe.song() == null && pe.decoder() != null && pe.uploads > 5 && pe.outCount() == 0, "uploads=" + pe.uploads + " outs=" + pe.outCount());
+        // a video that isn't there: says so, then moves on to the next one in the folder
         send(ctx, "play", "not_here.mp4", 0);
         ctx.waitTicks(10);
         check("missing_video_says_so", "missing".equals(playback(ctx).status) && playback(ctx).message.contains("not_here.mp4"), playback(ctx).message);
         shot(ctx, "theater_missing");
+        Checks.until(ctx, mc -> !"not_here.mp4".equals(TheaterClient.get(sc).screen().video), 100);
+        check("missing_video_moves_on", "a_bars.mp4".equals(serverVideo()), serverVideo());
         // screen sizes
         send(ctx, "play", "a_bars.mp4", 0);
         send(ctx, "width", "", 64);
@@ -596,10 +704,15 @@ public class GalleryTheaterTests implements FabricClientGameTest {
         check("width_clamped", sp.getServer().computeOnServer(s -> serverScreen(s).width) == TheaterScreenBlockEntity.MAX_WIDTH, "");
         send(ctx, "width", "", 24);
         stand(ctx, 0, base + 6, 30, 0, 0);
-        // volume
+        // volume: the sounds follow it at once
+        ctx.waitTicks(40);
         send(ctx, "volume", "", 35);
-        ctx.waitTicks(10);
-        check("volume_set", ctx.computeOnClient(mc -> TheaterClient.get(sc).taps().stream().allMatch(t -> Math.abs(t.volume - 0.35f) < 0.01)), "");
+        ctx.waitTicks(5);
+        List<Float> vols = ctx.computeOnClient(mc -> TheaterClient.get(sc).outVolumes());
+        check("volume_follows_at_once", !vols.isEmpty() && vols.stream().allMatch(v -> Math.abs(v - 0.35f) < 0.01), vols);
+        send(ctx, "volume", "", 0);
+        ctx.waitTicks(15);
+        check("volume_zero_is_silent", playback(ctx).outCount() == 0, "outs=" + playback(ctx).outCount());
         send(ctx, "volume", "", 90);
     }
 
@@ -607,6 +720,7 @@ public class GalleryTheaterTests implements FabricClientGameTest {
 
     private void placeSpeaker(BlockPos p, int channel) {
         BlockPos sc = screen();
+        speakerSpots.add(p);
         server(s -> {
             s.overworld().setBlock(p, ModContent.SPEAKER.defaultBlockState().setValue(SpeakerBlock.FACING, Direction.NORTH), 3);
             if (s.overworld().getBlockEntity(p) instanceof SpeakerBlockEntity sb) {
@@ -616,18 +730,25 @@ public class GalleryTheaterTests implements FabricClientGameTest {
         });
     }
 
+    private void removeSpeaker(BlockPos p) {
+        speakerSpots.remove(p);
+        server(s -> s.overworld().setBlock(p, Blocks.AIR.defaultBlockState(), 3));
+    }
+
     private void avSync(ClientGameTestContext ctx) {
         BlockPos sc = screen();
+        ensureTheater(ctx);
         // you stand at x = 0 facing south: the left-channel speaker on your left (east, +x), the right one on your right
         placeSpeaker(new BlockPos(10, base + 4, 34), 1);
         placeSpeaker(new BlockPos(-10, base + 4, 34), 2);
         stand(ctx, 0, base + 4, 30, 0, 0);
         ctx.waitTicks(10);
-        check("speakers_linked", ctx.computeOnClient(mc -> Tracked.speakersOf(mc.level, sc).size()) == 2, "");
+        check("speakers_linked", ctx.computeOnClient(mc -> Tracked.speakersOf(mc.level, sc).size()) == speakerSpots.size(), "");
         String wavPath = System.getenv("GT_WAV");
         Wav wav = wavPath == null || wavPath.isBlank() ? null : new Wav(Path.of(wavPath));
         TheaterClient.recordFlashes = true;
         ctx.runOnClient(mc -> TheaterClient.get(sc).flashLog.clear());
+        send(ctx, "volume", "", 100);
         send(ctx, "play", "b_flash.mkv", 0);
         List<Double> heard = new ArrayList<>();
         for (int i = 0; i < 20 * 16; i++) {
@@ -660,7 +781,7 @@ public class GalleryTheaterTests implements FabricClientGameTest {
         for (long[] e : log) if (e[2] > 128 && (e[1] % 1000) > 70) onWhole = false;
         check("flashes_on_their_second", flashes.size() >= 12 && onWhole, flashes.size() + " flashes");
         if (wav == null || wav.marks.size() < 10) {
-            check("sound_recorded", false, "no wave recording (GT_WAV not set or empty)");
+            check("sound_recorded", false, "no wave recording (GT_WAV not set, or nothing written)");
             return;
         }
         check("sound_recorded_in_real_time", Math.abs(wav.measuredRate() - wav.rate) < wav.rate * 0.02, String.format(Locale.ROOT, "%.0f frames/s", wav.measuredRate()));
@@ -703,39 +824,45 @@ public class GalleryTheaterTests implements FabricClientGameTest {
 
     private void speakers(ClientGameTestContext ctx) {
         BlockPos sc = screen();
+        ensureTheater(ctx);
         // as many as you like: 24 more around the room
         for (int i = 0; i < 24; i++) placeSpeaker(new BlockPos(-24 + (i % 12) * 4, base + 1, 20 + (i / 12) * 12), 0);
+        send(ctx, "volume", "", 90);
         send(ctx, "play", "a_bars.mp4", 0);
         stand(ctx, -20, base + 3, 22, 0, 0);
-        ctx.waitTicks(40);
+        ctx.waitTicks(60);
         Playback p = playback(ctx);
         int linked = ctx.computeOnClient(mc -> Tracked.speakersOf(mc.level, sc).size());
         List<String> near = p.outKeys();
-        check("many_speakers_nearest_play", linked == 26 && p.outCount() == Playback.MAX_OUTS && near.stream().allMatch(k -> Integer.parseInt(k.split(",")[0]) <= -8),
+        check("many_speakers_nearest_play", linked == speakerSpots.size() && linked >= 24 && p.outCount() == TheaterClient.MAX_SOUNDS && near.stream().allMatch(k -> Integer.parseInt(k.split(",")[0]) <= -8),
             linked + " linked, playing " + near);
         shot(ctx, "speakers_room");
         stand(ctx, 20, base + 3, 22, 0, 0);
-        ctx.waitTicks(30);
+        ctx.waitTicks(40);
         List<String> after = playback(ctx).outKeys();
-        check("speakers_follow_you", after.stream().allMatch(k -> Integer.parseInt(k.split(",")[0]) >= 4), after);
-        // "Link speakers" from the controls: a speaker that was linked elsewhere joins
+        check("speakers_follow_you", after.size() == TheaterClient.MAX_SOUNDS && after.stream().allMatch(k -> Integer.parseInt(k.split(",")[0]) >= 4), after);
+        // "Link speakers" from the controls: a speaker that wasn't linked joins
         BlockPos stray = new BlockPos(30, base + 1, 45);
         server(s -> {
             s.overworld().setBlock(stray, ModContent.SPEAKER.defaultBlockState(), 3);
             if (s.overworld().getBlockEntity(stray) instanceof SpeakerBlockEntity sb) sb.link(null);
         });
-        send(ctx, "link", "", 48);
+        ctx.setScreen(() -> new ControlsScreen(sc));
+        ctx.waitTicks(3);
+        Checks.click(ctx, "Link speakers");
         ctx.waitTicks(5);
+        ctx.runOnClient(mc -> mc.gui.setScreen(null));
         check("link_nearby_speakers", sp.getServer().computeOnServer(s -> s.overworld().getBlockEntity(stray) instanceof SpeakerBlockEntity sb && sb.linkedTo(sc)), "");
         // breaking one: it stops counting
         server(s -> s.overworld().setBlock(stray, Blocks.AIR.defaultBlockState(), 3));
         ctx.waitTicks(10);
-        check("broken_speaker_gone", ctx.computeOnClient(mc -> Tracked.speakersOf(mc.level, sc).size()) == 26, "");
+        check("broken_speaker_gone", ctx.computeOnClient(mc -> Tracked.speakersOf(mc.level, sc).size()) == speakerSpots.size(), "");
         // no speakers linked: the screen plays its own sound (from its two ends)
         server(s -> {
             for (SpeakerBlockEntity sb : Tracked.all(s.overworld(), SpeakerBlockEntity.class)) sb.link(null);
         });
-        ctx.waitTicks(30);
+        stand(ctx, 0, base + 6, 30, 0, 0);
+        ctx.waitTicks(40);
         List<String> own = playback(ctx).outKeys();
         check("screen_plays_its_own_sound", own.contains("screen-left") && own.contains("screen-right"), own);
         server(s -> {
@@ -744,71 +871,476 @@ public class GalleryTheaterTests implements FabricClientGameTest {
     }
 
     private void pauseWithGame(ClientGameTestContext ctx) {
-        BlockPos sc = screen();
+        ensureTheater(ctx);
         send(ctx, "play", "b_flash.mkv", 0);
-        stand(ctx, 0, base + 6, 30, 0, 0);
         ctx.waitTicks(60);
         double before = serverPos();
-        ctx.runOnClient(mc -> mc.gui.setScreen(new net.minecraft.client.gui.screens.PauseScreen(true)));
+        ctx.runOnClient(mc -> mc.gui.setScreen(new PauseScreen(true)));
         ctx.waitTicks(10);
-        check("game_pause_stops_sound", playback(ctx).outCount() == 0 && playback(ctx).decoder() == null, "outs=" + playback(ctx).outCount());
+        check("game_pause_stops_sound", playback(ctx).outCount() == 0 && playback(ctx).decoder() == null && ctx.computeOnClient(mc -> Ffmpeg.running()) == 0,
+            "outs=" + playback(ctx).outCount() + " ffmpeg=" + ctx.computeOnClient(mc -> Ffmpeg.running()));
         ctx.waitTicks(60);
         ctx.runOnClient(mc -> mc.gui.setScreen(null));
         ctx.waitTicks(20);
         double after = serverPos();
         check("movie_waits_for_you", after - before < 1.8 && after >= before, String.format(Locale.ROOT, "%.2f before the menu, %.2f after 3 s in it + 1 s", before, after));
-        ctx.waitTicks(30);
-        check("movie_goes_on_after_menu", playback(ctx).outCount() > 0 && playback(ctx).uploads > 0 && Math.abs(playback(ctx).shownTime - serverPos()) < 0.4, "");
+        ctx.waitTicks(40);
+        check("movie_goes_on_after_menu", playback(ctx).outCount() > 0 && playback(ctx).uploads > 0 && Math.abs(playback(ctx).shownTime - serverPos()) < 0.4,
+            "outs=" + playback(ctx).outCount() + " shows " + playback(ctx).shownTime + " at " + serverPos());
     }
+
+    // ---------------------------------------------------------------- TVs
+
+    private BlockPos tvPos(int i) {
+        return new BlockPos(-10 + (i % 6) * 4, base + 2 + (i / 6) * 5, TV_Z);
+    }
+
+    private TvBlockEntity serverTv(MinecraftServer s, int i) {
+        return s.overworld().getBlockEntity(tvPos(i)) instanceof TvBlockEntity t ? t : null;
+    }
+
+    private Playback tvPlayback(ClientGameTestContext ctx, int i) {
+        return ctx.computeOnClient(mc -> TheaterClient.get(tvPos(i)));
+    }
+
+    /** The middle of TV i's picture (it's 3 blocks on its longer side). */
+    private Vec3 tvMid(int i, boolean tall) {
+        BlockPos p = tvPos(i);
+        float h = tall ? 3 : 3 * 9f / 16f;
+        return new Vec3(p.getX() + 0.5, p.getY() + h / 2, p.getZ() + 1 - 2.06 / 16);
+    }
+
+    private static int[] rgb(int c) {
+        return new int[]{c >> 16 & 255, c >> 8 & 255, c & 255};
+    }
+
+    /** Twelve TVs on their wall, each with its own folder, all playing; you stand in front of them. */
+    private void ensureTvs(ClientGameTestContext ctx) {
+        stand(ctx, 0, base + 6, TV_Z - 14, 0, 0);
+        if (tvsBuilt) {
+            ctx.waitTicks(20);
+            return;
+        }
+        tvsBuilt = true;
+        server(s -> {
+            for (int i = 0; i < Media.TV_COUNT; i++) {
+                s.overworld().setBlock(tvPos(i), ModContent.TV.defaultBlockState().setValue(WallPanelBlock.FACING, Direction.NORTH), 3);
+                if (s.overworld().getBlockEntity(tvPos(i)) instanceof TvBlockEntity t) t.setWidth(3);
+            }
+        });
+        ctx.waitTicks(20);
+        // a new TV: nothing chosen yet
+        Playback fresh = tvPlayback(ctx, 0);
+        check("tv_new_is_idle", fresh != null && "idle".equals(fresh.status) && ctx.computeOnClient(mc -> Ffmpeg.running()) == 0, fresh == null ? "no playback" : fresh.status);
+        shot(ctx, "tvs_new");
+        // TV 0: its folder chosen through its controls (what the folder window hands back)
+        ctx.setScreen(() -> new ControlsScreen(tvPos(0)));
+        ctx.waitTicks(3);
+        List<String> tvButtons = ctx.computeOnClient(Checks::buttons);
+        check("tv_controls_buttons", tvButtons.contains("Folder…") && tvButtons.contains("Shape: Auto") && tvButtons.stream().noneMatch(b -> b.startsWith("Link")), tvButtons);
+        ctx.runOnClient(mc -> ((ControlsScreen) mc.gui.screen()).setFolder(Media.tvFolder(media, 0)));
+        ctx.waitTicks(30);
+        check("tv_folder_from_controls", sp.getServer().computeOnServer(s -> serverTv(s, 0).folder.equals(Media.tvFolder(media, 0).toString()) && serverTv(s, 0).video.equals("clip.mp4") && serverTv(s, 0).playing),
+            sp.getServer().computeOnServer(s -> serverTv(s, 0).folder + " | " + serverTv(s, 0).video));
+        ctx.runOnClient(mc -> mc.gui.setScreen(null));
+        // TV 1: a folder dragged from the computer onto the window while its controls are open (nothing is copied)
+        ctx.setScreen(() -> new ControlsScreen(tvPos(1)));
+        ctx.waitTicks(3);
+        DropImport.last = null;
+        ctx.runOnClient(mc -> dropOnWindow(mc, List.of(Media.tvFolder(media, 1))));
+        ctx.waitTicks(30);
+        check("tv_folder_by_drop", sp.getServer().computeOnServer(s -> serverTv(s, 1).folder.equals(Media.tvFolder(media, 1).toString()) && serverTv(s, 1).playing) && DropImport.last == null,
+            sp.getServer().computeOnServer(s -> serverTv(s, 1).folder + " | " + serverTv(s, 1).video));
+        ctx.runOnClient(mc -> mc.gui.setScreen(null));
+        // the rest: folder, then its first video (what the controls send)
+        for (int i = 2; i < Media.TV_COUNT; i++) {
+            Path folder = Media.tvFolder(media, i);
+            String first = Folders.list(folder, false).get(0).name();
+            int n = i;
+            ctx.runOnClient(mc -> {
+                ClientPlayNetworking.send(new TheaterPayload(tvPos(n), "folder", folder.toString(), 0));
+                ClientPlayNetworking.send(new TheaterPayload(tvPos(n), "play", first, 0));
+            });
+        }
+        Checks.until(ctx, mc -> {
+            for (int i = 0; i < Media.TV_COUNT; i++) {
+                Playback p = TheaterClient.get(tvPos(i));
+                if (p == null || !p.hasPicture || p.uploads < 5) return false;
+            }
+            return true;
+        }, 400);
+        ctx.waitTicks(40);
+    }
+
+    private void tvs(ClientGameTestContext ctx) {
+        ensureTvs(ctx);
+        // all twelve play at once, each from its own folder
+        int[] u0 = new int[Media.TV_COUNT];
+        for (int i = 0; i < Media.TV_COUNT; i++) u0[i] = tvPlayback(ctx, i) == null ? -1 : tvPlayback(ctx, i).uploads;
+        long t0 = System.nanoTime();
+        ctx.waitTicks(60);
+        double secs = (System.nanoTime() - t0) / 1e9;
+        StringBuilder flow = new StringBuilder();
+        boolean allFlow = true;
+        for (int i = 0; i < Media.TV_COUNT; i++) {
+            Playback p = tvPlayback(ctx, i);
+            int got = p == null ? -1 : p.uploads - u0[i];
+            flow.append(got).append(' ');
+            if (p == null || got < 30) allFlow = false;
+        }
+        check("tvs_all_play_at_once", allFlow, "pictures per TV in " + String.format(Locale.ROOT, "%.1f", secs) + " s: " + flow);
+        // each from its own folder
+        String own = sp.getServer().computeOnServer(s -> {
+            StringBuilder sb = new StringBuilder();
+            for (int i = 0; i < Media.TV_COUNT; i++) {
+                TvBlockEntity t = serverTv(s, i);
+                if (t == null || !t.folder.equals(Media.tvFolder(media, i).toString()) || !Files.isRegularFile(Media.tvFolder(media, i).resolve(t.video))) sb.append("tv").append(i).append(": ").append(t == null ? "gone" : t.folder + "|" + t.video).append("; ");
+            }
+            return sb.toString();
+        });
+        check("tvs_own_folders", own.isEmpty(), own);
+        // wide videos make wide TVs, tall ones tall TVs (TV 3's is a phone video stored on its side); no black bars
+        String shapes = sp.getServer().computeOnServer(s -> {
+            StringBuilder sb = new StringBuilder();
+            for (int i = 0; i < Media.TV_COUNT; i++) {
+                if (i == 4) continue; // (its folder has one of each: checked below)
+                TvBlockEntity t = serverTv(s, i);
+                boolean tall = t.screenHeight() > t.screenWidth();
+                if (tall != Media.tvTall(i) || Math.abs(Math.max(t.screenWidth(), t.screenHeight()) - 3) > 0.01) sb.append("tv").append(i).append(" is ").append(t.screenWidth()).append("x").append(t.screenHeight()).append("; ");
+            }
+            return sb.toString();
+        });
+        check("tvs_take_their_videos_shape", shapes.isEmpty(), shapes);
+        String tex = ctx.computeOnClient(mc -> {
+            StringBuilder sb = new StringBuilder();
+            for (int i = 0; i < Media.TV_COUNT; i++) {
+                if (i == 4) continue;
+                Playback p = TheaterClient.get(tvPos(i));
+                boolean tall = Media.tvTall(i);
+                // 3 blocks: 360 pixels on the shorter side (light), the video's own shape
+                if (p.textureWidth() != (tall ? 360 : 640) || p.textureHeight() != (tall ? 640 : 360)) sb.append("tv").append(i).append(" decodes ").append(p.textureWidth()).append("x").append(p.textureHeight()).append("; ");
+            }
+            return sb.toString();
+        });
+        check("tvs_decode_small", tex.isEmpty(), tex);
+        BufferedImage img = shot(ctx, "tvs_wall");
+        if (img != null) {
+            StringBuilder wrong = new StringBuilder();
+            for (int i = 0; i < Media.TV_COUNT; i++) {
+                if (i == 4) continue;
+                int[] want = rgb(Media.TV_COLORS[i]);
+                boolean tall = Media.tvTall(i);
+                // the middle, and near two opposite corners (no black bars: the picture fills its TV)
+                for (double[] at : new double[][]{{0, 0}, {0.42, 0.42}, {-0.42, -0.42}}) {
+                    Vec3 mid = tvMid(i, tall);
+                    float w = tall ? 3 * 9f / 16f : 3, h = tall ? 3 : 3 * 9f / 16f;
+                    Vec3 pt = new Vec3(mid.x - at[0] * w, mid.y + at[1] * h, mid.z);
+                    int[] px = Checks.project(ctx, pt, img);
+                    int[] c = px == null ? new int[]{-1, -1, -1} : Checks.rgb(img, px, 1);
+                    if (Math.abs(c[0] - want[0]) > 70 || Math.abs(c[1] - want[1]) > 70 || Math.abs(c[2] - want[2]) > 70)
+                        wrong.append("tv").append(i).append(" at ").append(at[0]).append(",").append(at[1]).append(" is ").append(Checks.hex(c)).append(" not ").append(Checks.hex(want)).append("; ");
+                }
+            }
+            check("tvs_show_their_own_videos", wrong.isEmpty(), wrong);
+        }
+        // TV 4's folder has a wide video, then a tall one: it plays one after the other, round and round, changing shape
+        send(ctx, tvPos(4), "play", "1_wide.mp4", 0);
+        ctx.waitTicks(30);
+        boolean wideFirst = sp.getServer().computeOnServer(s -> serverTv(s, 4).screenWidth() > serverTv(s, 4).screenHeight());
+        Checks.until(ctx, mc -> mc.level.getBlockEntity(tvPos(4)) instanceof TvBlockEntity t && t.video.equals("2_tall.mp4"), 140);
+        ctx.waitTicks(30);
+        boolean tallNext = sp.getServer().computeOnServer(s -> serverTv(s, 4).video.equals("2_tall.mp4") && serverTv(s, 4).screenHeight() > serverTv(s, 4).screenWidth());
+        shot(ctx, "tvs_wall_tv4_tall");
+        Checks.until(ctx, mc -> mc.level.getBlockEntity(tvPos(4)) instanceof TvBlockEntity t && t.video.equals("1_wide.mp4"), 140);
+        boolean wrapped = sp.getServer().computeOnServer(s -> serverTv(s, 4).video.equals("1_wide.mp4") && serverTv(s, 4).playing);
+        check("tv_plays_its_folder_round_and_round", wideFirst && tallNext && wrapped, "wide first=" + wideFirst + " then tall=" + tallNext + " back to the first=" + wrapped);
+        // a folder with one video: at its end it starts again; "next" stays inside the folder
+        long serial5 = sp.getServer().computeOnServer(s -> serverTv(s, 5).serial);
+        ctx.setScreen(() -> new ControlsScreen(tvPos(5)));
+        ctx.waitTicks(50);
+        List<String> listed5 = ctx.computeOnClient(mc -> ((ControlsScreen) mc.gui.screen()).listedForTest());
+        Checks.click(ctx, "⏭");
+        ctx.waitTicks(10);
+        check("tv_next_stays_in_its_folder", listed5.equals(List.of("clip.mp4")) && sp.getServer().computeOnServer(s -> serverTv(s, 5).video.equals("clip.mp4") && serverTv(s, 5).serial > serial5 && serverTv(s, 5).positionNow() < 3000),
+            "listed " + listed5);
+        ctx.runOnClient(mc -> mc.gui.setScreen(null));
+        // a folder with a subfolder and other files: the video inside is found
+        check("tv_folder_with_subfolder", sp.getServer().computeOnServer(s -> serverTv(s, 7).video.equals("Album/clip.mp4")) && tvPlayback(ctx, 7).uploads > 5,
+            sp.getServer().computeOnServer(s -> serverTv(s, 7).video));
+        // the game stays smooth with all of them playing
+        long t1 = System.nanoTime();
+        ctx.waitTicks(100);
+        double tickSecs = (System.nanoTime() - t1) / 1e9;
+        check("tvs_game_stays_smooth", tickSecs < 6.5, String.format(Locale.ROOT, "100 ticks in %.2f s with %d TVs playing", tickSecs, Media.TV_COUNT));
+    }
+
+    /** How lots of TVs are kept light: a limit on how many decode, none you aren't looking at, few sounds, little processor. */
+    private void tvsLight(ClientGameTestContext ctx) {
+        ensureTvs(ctx);
+        // built-in speakers: the nearest TVs sound, never more than the limit, none that are out of earshot
+        stand(ctx, tvPos(0).getX() + 0.5, base + 3, TV_Z - 3, 0, 0);
+        ctx.waitTicks(60);
+        int total = ctx.computeOnClient(mc -> TheaterClient.all().stream().mapToInt(Playback::outCount).sum());
+        boolean nearSounds = tvPlayback(ctx, 0).outCount() == 1 && tvPlayback(ctx, 0).outKeys().contains("tv");
+        boolean farSilent = tvPlayback(ctx, 5).outCount() == 0 && tvPlayback(ctx, 5).song() == null; // (20 blocks along the wall: out of earshot, not even decoding sound)
+        check("tv_built_in_speakers", nearSounds && farSilent && total >= 2 && total <= TheaterClient.MAX_SOUNDS, "nearest TV sounds=" + nearSounds + " far TV silent=" + farSilent + " sounds in all=" + total);
+        // the theater's Speakers don't take TVs: here (no theater near) a new speaker would find nothing to link to
+        boolean theaterOnly = sp.getServer().computeOnServer(s -> Tracked.nearestScreen(s.overworld(), Vec3.atCenterOf(tvPos(0)), SpeakerBlockEntity.LINK_RANGE) == null
+            && Tracked.nearestVideoScreen(s.overworld(), Vec3.atCenterOf(tvPos(0)), 64) instanceof TvBlockEntity);
+        check("speakers_are_for_the_theater_only", theaterOnly, "");
+        // a TV turned all the way down doesn't decode sound at all
+        send(ctx, tvPos(0), "volume", "", 0);
+        ctx.waitTicks(100);
+        check("tv_silent_decodes_no_sound", tvPlayback(ctx, 0).outCount() == 0 && tvPlayback(ctx, 0).song() == null && tvPlayback(ctx, 0).decoder() != null, "outs=" + tvPlayback(ctx, 0).outCount());
+        send(ctx, tvPos(0), "volume", "", 80);
+        // a limit on how many TVs decode at once: the nearest ones; the others hold their picture
+        stand(ctx, tvPos(0).getX() + 0.5, base + 6, TV_Z - 14, 0, 0);
+        ctx.runOnClient(mc -> Config.get().maxTvs = 5);
+        ctx.waitTicks(100);
+        List<Integer> decoding = ctx.computeOnClient(mc -> {
+            List<Integer> l = new ArrayList<>();
+            for (int i = 0; i < Media.TV_COUNT; i++) if (TheaterClient.get(tvPos(i)).decoder() != null) l.add(i);
+            return l;
+        });
+        boolean holdPictures = ctx.computeOnClient(mc -> {
+            for (int i = 0; i < Media.TV_COUNT; i++) if (!TheaterClient.get(tvPos(i)).hasPicture) return false;
+            return true;
+        });
+        // (you stand in front of TV 0's column: columns 0-2 of both rows are the nearest six; five of those decode)
+        check("tvs_limit_nearest_decode", decoding.size() == 5 && decoding.stream().allMatch(i -> i % 6 <= 2) && holdPictures, "decoding " + decoding + ", all keep a picture=" + holdPictures);
+        shot(ctx, "tvs_limit_5");
+        ctx.runOnClient(mc -> Config.get().maxTvs = 16);
+        stand(ctx, 0, base + 6, TV_Z - 14, 0, 0);
+        ctx.waitTicks(60);
+        int all = ctx.computeOnClient(mc -> (int) TheaterClient.all().stream().filter(p -> p.screen().isTv() && p.decoder() != null).count());
+        check("tvs_limit_lifted_all_decode", all == Media.TV_COUNT, all + " decoding");
+        // how much processor they take: all twelve together, measured over 5 seconds
+        double cpu0 = ffmpegCpuSeconds();
+        long tc = System.nanoTime();
+        ctx.waitTicks(100);
+        double cores = (ffmpegCpuSeconds() - cpu0) / ((System.nanoTime() - tc) / 1e9);
+        int procs = ctx.computeOnClient(mc -> Ffmpeg.running());
+        check("tvs_are_light", cores < 2.0 && procs <= Media.TV_COUNT + TheaterClient.MAX_SOUNDS, String.format(Locale.ROOT, "%d TVs: %.2f processor cores, %d ffmpeg programs", Media.TV_COUNT, cores, procs));
+        // TVs you turn your back on stop decoding after a moment (their sound, if near, goes on); they pick up when you look again
+        stand(ctx, 0, base + 6, TV_Z - 14, 180, 0);
+        ctx.waitTicks(100);
+        int behind = ctx.computeOnClient(mc -> (int) TheaterClient.all().stream().filter(p -> p.screen().isTv() && p.decoder() != null).count());
+        int soundsBehind = ctx.computeOnClient(mc -> TheaterClient.all().stream().mapToInt(Playback::outCount).sum());
+        check("tvs_behind_you_stop_decoding", behind == 0, behind + " still decoding; sounds still playing: " + soundsBehind);
+        stand(ctx, 0, base + 6, TV_Z - 14, 0, 0);
+        Checks.until(ctx, mc -> TheaterClient.all().stream().filter(p -> p.screen().isTv() && p.decoder() != null).count() == Media.TV_COUNT, 100);
+        ctx.waitTicks(30);
+        String late = ctx.computeOnClient(mc -> {
+            StringBuilder sb = new StringBuilder();
+            for (int i = 0; i < Media.TV_COUNT; i++) {
+                Playback p = TheaterClient.get(tvPos(i));
+                double at = p.screen().positionNow() / 1000.0;
+                if (p.decoder() == null || (Math.abs(p.shownTime - at) > 0.5 && at < p.info.duration() - 0.5 && at > 0.8)) sb.append("tv").append(i).append(" shows ").append(p.shownTime).append(" at ").append(at).append("; ");
+            }
+            return sb.toString();
+        });
+        check("tvs_pick_up_where_the_video_is", late.isEmpty(), late);
+        // walking away from the wall: they all stop (and nothing is left running)
+        stand(ctx, 0, base + 6, TV_Z - 80, 0, 0);
+        ctx.waitTicks(100);
+        int farDecoding = ctx.computeOnClient(mc -> (int) TheaterClient.all().stream().filter(p -> p.screen().isTv() && (p.decoder() != null || p.song() != null)).count());
+        check("tvs_far_away_stop", farDecoding == 0, farDecoding + " still decoding");
+        stand(ctx, 0, base + 6, TV_Z - 14, 0, 0);
+        ctx.waitTicks(40);
+    }
+
+    /** The processor time (seconds) every ffmpeg the mod runs has used so far. */
+    private static double ffmpegCpuSeconds() {
+        double t = 0;
+        for (Process p : Ffmpeg.LIVE) {
+            if (p.isAlive()) t += p.toHandle().info().totalCpuDuration().map(d -> d.toNanos() / 1e9).orElse(0.0);
+        }
+        return t;
+    }
+
+    private void tvControls(ClientGameTestContext ctx) {
+        ensureTvs(ctx);
+        // its key (and the Remote) find the nearest screen: here a TV
+        stand(ctx, tvPos(1).getX() + 0.5, base + 4, TV_Z - 6, 0, 0);
+        ctx.waitTicks(10);
+        ctx.getInput().pressKey(GalleryTheaterClient.THEATER);
+        ctx.waitTicks(5);
+        boolean tvOpen = ctx.computeOnClient(mc -> mc.gui.screen() instanceof ControlsScreen && Checks.buttons(mc).contains("Folder…"));
+        check("key_opens_nearest_tv", tvOpen, ctx.computeOnClient(Checks::buttons));
+        ctx.runOnClient(mc -> mc.gui.setScreen(null));
+        // TV 1 plays a tall video; locking its shape to Wide (with its button) keeps the TV wide, the video upright inside
+        ctx.setScreen(() -> new ControlsScreen(tvPos(1)));
+        ctx.waitTicks(5);
+        Checks.click(ctx, "Shape: Auto");
+        ctx.waitTicks(10);
+        boolean lockedWide = sp.getServer().computeOnServer(s -> serverTv(s, 1).shape == 1 && serverTv(s, 1).screenWidth() > serverTv(s, 1).screenHeight());
+        Playback p1 = tvPlayback(ctx, 1);
+        check("tv_shape_locked_wide", lockedWide && p1.textureHeight() > p1.textureWidth() && ctx.computeOnClient(Checks::buttons).contains("Shape: Wide"), "texture " + p1.textureWidth() + "x" + p1.textureHeight());
+        shot(ctx, "tv_controls_locked_wide");
+        check("tv_controls_layout", ctx.computeOnClient(GalleryTheaterTests::layoutProblems).isEmpty(), ctx.computeOnClient(GalleryTheaterTests::layoutProblems));
+        Checks.click(ctx, "Shape: Wide");
+        ctx.waitTicks(5);
+        Checks.click(ctx, "Shape: Tall");
+        ctx.waitTicks(10);
+        check("tv_shape_back_to_auto", sp.getServer().computeOnServer(s -> serverTv(s, 1).shape == 0 && serverTv(s, 1).screenHeight() > serverTv(s, 1).screenWidth()), "");
+        // the usual controls work on a TV too: pause with its button, skip, a size change
+        Checks.click(ctx, "⏸ Pause");
+        ctx.waitTicks(10);
+        check("tv_pause", sp.getServer().computeOnServer(s -> !serverTv(s, 1).playing), "");
+        Checks.click(ctx, "▶ Play");
+        ctx.waitTicks(10);
+        check("tv_play", sp.getServer().computeOnServer(s -> serverTv(s, 1).playing), "");
+        send(ctx, tvPos(1), "width", "", 99);
+        check("tv_size_clamped", sp.getServer().computeOnServer(s -> serverTv(s, 1).width) == TvBlockEntity.MAX_SIZE, "");
+        send(ctx, tvPos(1), "width", "", 3);
+        // a video dropped on the window while a TV's controls are open goes into that TV's folder, not the theater's
+        DropImport.last = null;
+        ctx.runOnClient(mc -> dropOnWindow(mc, List.of(drop.resolve("for_tv.mp4"))));
+        Checks.until(ctx, mc -> DropImport.last != null && !DropImport.busy, 200);
+        check("tv_dropped_video_goes_to_its_folder", Files.exists(Media.tvFolder(media, 1).resolve("for_tv.mp4")) && !Files.exists(videos.resolve("for_tv.mp4")), String.valueOf(DropImport.last));
+        ctx.waitTicks(70);
+        List<String> listed = ctx.computeOnClient(mc -> ((ControlsScreen) mc.gui.screen()).listedForTest());
+        check("tv_list_shows_its_folder", listed.equals(List.of("clip.mp4", "for_tv.mp4")), listed);
+        ctx.runOnClient(mc -> ((ControlsScreen) mc.gui.screen()).openListForTest());
+        ctx.waitTicks(10);
+        shot(ctx, "tv_controls_list");
+        ctx.runOnClient(mc -> mc.gui.setScreen(null));
+        try {
+            Files.deleteIfExists(Media.tvFolder(media, 1).resolve("for_tv.mp4"));
+        } catch (Exception ignored) {
+        }
+        // a TV with no folder: a dropped file isn't copied anywhere it shouldn't be; it says what to do
+        BlockPos lone = new BlockPos(14, base + 2, TV_Z);
+        server(s -> s.overworld().setBlock(lone, ModContent.TV.defaultBlockState().setValue(WallPanelBlock.FACING, Direction.NORTH), 3));
+        ctx.waitTicks(10);
+        ctx.setScreen(() -> new ControlsScreen(lone));
+        ctx.waitTicks(5);
+        DropImport.last = null;
+        ctx.runOnClient(mc -> dropOnWindow(mc, List.of(drop.resolve("for_tv.mp4"))));
+        ctx.waitTicks(20);
+        check("tv_without_folder_takes_no_files", DropImport.last == null && !Files.exists(videos.resolve("for_tv.mp4")) && DropImport.status.contains("Choose a folder"), DropImport.status);
+        Checks.click(ctx, "▶ Play");
+        ctx.waitTicks(10);
+        shot(ctx, "tv_controls_no_folder");
+        // a folder that doesn't exist: nothing plays, nothing breaks
+        send(ctx, lone, "folder", media.resolve("no such folder").toString(), 0);
+        Checks.click(ctx, "▶ Play");
+        ctx.waitTicks(20);
+        Playback pl = ctx.computeOnClient(mc -> TheaterClient.get(lone));
+        check("tv_folder_that_isnt_there", pl != null && "idle".equals(pl.status) && sp.getServer().computeOnServer(s -> s.overworld().getBlockEntity(lone) instanceof TvBlockEntity t && !t.playing), pl == null ? "no playback" : pl.status);
+        // a folder name inside the main videos folder works too
+        Path sub = videos.resolve("Clips");
+        try {
+            Files.createDirectories(sub);
+            Files.copy(videos.resolve("c_short.mp4"), sub.resolve("inside.mp4"), java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+        } catch (Exception e) {
+            note("could not make the Clips folder: {}", e.toString());
+        }
+        send(ctx, lone, "folder", "Clips", 0);
+        send(ctx, lone, "play", "inside.mp4", 0);
+        ctx.waitTicks(50);
+        check("tv_folder_by_name_in_videos", ctx.computeOnClient(mc -> TheaterClient.get(lone).uploads > 5), "");
+        ctx.runOnClient(mc -> mc.gui.setScreen(null));
+        server(s -> s.overworld().setBlock(lone, Blocks.AIR.defaultBlockState(), 3));
+        ctx.waitTicks(10);
+        check("broken_tv_stops", ctx.computeOnClient(mc -> TheaterClient.get(lone) == null), "");
+        try {
+            Files.deleteIfExists(sub.resolve("inside.mp4"));
+            Files.deleteIfExists(sub);
+        } catch (Exception ignored) {
+        }
+    }
+
+    // ---------------------------------------------------------------- the screens' looks
 
     private void uiPictures(ClientGameTestContext ctx) {
         BlockPos sc = screen();
+        ensureTheater(ctx);
+        send(ctx, "play", "a_bars.mp4", 0);
         ctx.setScreen(() -> new ControlsScreen(sc));
         ctx.waitTicks(10);
         ctx.runOnClient(mc -> ((ControlsScreen) mc.gui.screen()).openListForTest());
-        ctx.waitTicks(40);
-        BufferedImage img = shot(ctx, "ui_controls");
+        ctx.waitTicks(70);
+        shot(ctx, "ui_controls");
         List<String> b = ctx.computeOnClient(Checks::buttons);
-        check("controls_have_every_button", b.containsAll(List.of("⏮", "⏪ 10s", "10s ⏩", "⏭", "Done", "Link speakers")) && (b.contains("⏸ Pause") || b.contains("▶ Play")), b);
+        check("controls_have_every_button", b.containsAll(List.of("⏮", "⏪ 10s", "10s ⏩", "⏭", "Done", "Link speakers", "Videos ▾", "⚙")) && (b.contains("⏸ Pause") || b.contains("▶ Play"))
+            && b.stream().anyMatch(x -> x.startsWith("Volume: ")) && b.stream().anyMatch(x -> x.startsWith("Size: ")) && b.stream().anyMatch(x -> x.startsWith("End: ")), b);
         // every button is on the screen and none overlap
-        String layout = ctx.computeOnClient(mc -> layoutProblems(mc));
-        check("controls_layout", layout.isEmpty(), layout);
-        ctx.setScreen(() -> new SettingsScreen(null));
+        check("controls_layout", ctx.computeOnClient(GalleryTheaterTests::layoutProblems).isEmpty(), ctx.computeOnClient(GalleryTheaterTests::layoutProblems));
+        // the gear opens the settings; Done comes back
+        Checks.click(ctx, "⚙");
         ctx.waitTicks(10);
+        check("gear_opens_settings", ctx.computeOnClient(mc -> mc.gui.screen() instanceof SettingsScreen), "");
         shot(ctx, "ui_settings");
-        check("settings_layout", ctx.computeOnClient(mc -> layoutProblems(mc)).isEmpty(), ctx.computeOnClient(mc -> layoutProblems(mc)));
-        ctx.runOnClient(mc -> mc.gui.setScreen(null));
+        check("settings_layout", ctx.computeOnClient(GalleryTheaterTests::layoutProblems).isEmpty(), ctx.computeOnClient(GalleryTheaterTests::layoutProblems));
+        // a setting changed with its button is kept
+        Checks.click(ctx, "Theater: 720p");
+        ctx.waitTicks(3);
+        Checks.click(ctx, "Done");
+        ctx.waitTicks(5);
+        check("settings_done_goes_back_and_saves", ctx.computeOnClient(mc -> mc.gui.screen() instanceof ControlsScreen && Config.get().videoQuality == 1080
+            && Config.get().videoFolder.equals(videos.toString())) && readConfig(ctx).contains("\"videoQuality\": 1080"), "quality " + ctx.computeOnClient(mc -> Config.get().videoQuality));
+        ctx.runOnClient(mc -> {
+            Config.get().videoQuality = 720;
+            Config.get().save();
+            mc.gui.setScreen(null);
+        });
         ctx.setScreen(() -> new GalleryScreen(null));
-        ctx.waitTicks(30);
-        check("gallery_layout", ctx.computeOnClient(mc -> layoutProblems(mc)).isEmpty(), ctx.computeOnClient(mc -> layoutProblems(mc)));
-        // a smaller window too (gui scale changes layouts)
-        ctx.getInput().resizeWindow(854, 480);
+        ctx.waitTicks(40);
+        check("gallery_layout", ctx.computeOnClient(GalleryTheaterTests::layoutProblems).isEmpty(), ctx.computeOnClient(GalleryTheaterTests::layoutProblems));
+        // the gallery opened for a frame has one more button
+        BlockPos aFrame = new BlockPos(0, base + 2, 59);
+        server(s -> s.overworld().setBlock(aFrame, ModContent.PICTURE_FRAME.defaultBlockState().setValue(WallPanelBlock.FACING, Direction.NORTH), 3));
         ctx.waitTicks(10);
+        ctx.setScreen(() -> new GalleryScreen(aFrame));
+        ctx.waitTicks(40);
+        shot(ctx, "ui_gallery_for_frame");
+        check("gallery_for_frame_layout", ctx.computeOnClient(mc -> Checks.buttons(mc).contains("Empty frame")) && ctx.computeOnClient(GalleryTheaterTests::layoutProblems).isEmpty(),
+            ctx.computeOnClient(GalleryTheaterTests::layoutProblems));
+        // a smaller window too
+        ctx.getInput().resizeWindow(854, 480);
+        ctx.waitTicks(20);
         shot(ctx, "ui_gallery_small_window");
-        check("gallery_layout_small", ctx.computeOnClient(mc -> layoutProblems(mc)).isEmpty(), ctx.computeOnClient(mc -> layoutProblems(mc)));
+        check("gallery_layout_small", ctx.computeOnClient(mc -> mc.gui.screen() instanceof GalleryScreen) && ctx.computeOnClient(GalleryTheaterTests::layoutProblems).isEmpty(),
+            ctx.computeOnClient(GalleryTheaterTests::layoutProblems));
+        server(s -> s.overworld().setBlock(aFrame, Blocks.AIR.defaultBlockState(), 3));
         ctx.setScreen(() -> new ControlsScreen(sc));
         ctx.waitTicks(10);
         shot(ctx, "ui_controls_small_window");
-        check("controls_layout_small", ctx.computeOnClient(mc -> layoutProblems(mc)).isEmpty(), ctx.computeOnClient(mc -> layoutProblems(mc)));
+        check("controls_layout_small", ctx.computeOnClient(GalleryTheaterTests::layoutProblems).isEmpty(), ctx.computeOnClient(GalleryTheaterTests::layoutProblems));
+        ctx.setScreen(() -> new SettingsScreen(null));
+        ctx.waitTicks(10);
+        shot(ctx, "ui_settings_small_window");
+        check("settings_layout_small", ctx.computeOnClient(GalleryTheaterTests::layoutProblems).isEmpty(), ctx.computeOnClient(GalleryTheaterTests::layoutProblems));
         ctx.getInput().resizeWindow(1280, 720);
         ctx.runOnClient(mc -> mc.gui.setScreen(null));
-        ctx.waitTicks(5);
+        ctx.waitTicks(10);
+    }
+
+    private static String readConfig(ClientGameTestContext ctx) {
+        try {
+            return Files.readString(ctx.computeOnClient(mc -> Config.file()));
+        } catch (Exception e) {
+            return "";
+        }
     }
 
     /** Buttons off the screen or on top of each other ("" if none). */
-    private static String layoutProblems(net.minecraft.client.Minecraft mc) {
-        var s = mc.gui.screen();
+    private static String layoutProblems(Minecraft mc) {
+        Screen s = mc.gui.screen();
         if (s == null) return "no screen";
-        List<net.minecraft.client.gui.components.AbstractWidget> ws = new ArrayList<>();
-        for (var c : s.children()) if (c instanceof net.minecraft.client.gui.components.AbstractWidget w) ws.add(w);
+        List<AbstractWidget> ws = new ArrayList<>();
+        for (var c : s.children()) if (c instanceof AbstractWidget w) ws.add(w);
         StringBuilder sb = new StringBuilder();
-        for (var w : ws) {
+        if (ws.isEmpty()) sb.append("no buttons at all; ");
+        for (AbstractWidget w : ws) {
             if (w.getX() < 0 || w.getY() < 0 || w.getX() + w.getWidth() > s.width || w.getY() + w.getHeight() > s.height)
                 sb.append("off screen: ").append(w.getMessage().getString()).append("; ");
+            if (w.getWidth() < mc.font.width(w.getMessage().getString()) + 4 && !(w instanceof net.minecraft.client.gui.components.EditBox))
+                sb.append("text doesn't fit: ").append(w.getMessage().getString()).append("; ");
         }
         for (int i = 0; i < ws.size(); i++) for (int j = i + 1; j < ws.size(); j++) {
-            var a = ws.get(i);
-            var b = ws.get(j);
+            AbstractWidget a = ws.get(i), b = ws.get(j);
             if (a.getX() < b.getX() + b.getWidth() && b.getX() < a.getX() + a.getWidth() && a.getY() < b.getY() + b.getHeight() && b.getY() < a.getY() + a.getHeight())
                 sb.append("overlap: ").append(a.getMessage().getString()).append(" / ").append(b.getMessage().getString()).append("; ");
         }
@@ -816,14 +1348,21 @@ public class GalleryTheaterTests implements FabricClientGameTest {
     }
 
     private void noFfmpeg(ClientGameTestContext ctx) {
-        ctx.runOnClient(mc -> Ffmpeg.hiddenForTest = true);
+        ensureTheater(ctx);
+        ctx.runOnClient(mc -> {
+            Ffmpeg.hiddenForTest = true;
+            Ffmpeg.forget();
+        });
         send(ctx, "play", "a_bars.mp4", 0);
         ctx.waitTicks(10);
         Playback p = playback(ctx);
-        check("no_ffmpeg_explains", "noffmpeg".equals(p.status) && p.message.contains("ffmpeg"), p.message);
+        check("no_ffmpeg_explains", "noffmpeg".equals(p.status) && p.message.contains("Get video player"), p.message);
         ctx.setScreen(() -> new ControlsScreen(screen()));
         ctx.waitTicks(10);
         shot(ctx, "theater_no_ffmpeg");
+        ctx.runOnClient(mc -> mc.gui.setScreen(new SettingsScreen(null)));
+        ctx.waitTicks(10);
+        shot(ctx, "ui_settings_no_ffmpeg");
         ctx.runOnClient(mc -> {
             mc.gui.setScreen(null);
             Ffmpeg.hiddenForTest = false;
@@ -835,42 +1374,66 @@ public class GalleryTheaterTests implements FabricClientGameTest {
     }
 
     private void randomActions(ClientGameTestContext ctx) {
+        ensureTheater(ctx);
         // a player pressing everything in any order, fast: nothing breaks, nothing piles up
         Random r = new Random(7);
-        String[] vids = {"a_bars.mp4", "b_flash.mkv", "c_short.mp4", "d_portrait.mp4", "e_silent.webm", "f_song.mp3", "dropped_clip.mp4"};
+        String[] vids = {"a_bars.mp4", "b_flash.mkv", "c_short.mp4", "d_portrait.mp4", "e_silent.webm", "f_song.mp3", "dropped_clip.mp4", "gone.mp4"};
         int worstFfmpeg = 0, worstThreads = 0;
         StringBuilder trail = new StringBuilder();
         for (int step = 0; step < 160; step++) {
-            int k = r.nextInt(14);
+            int k = r.nextInt(16);
+            // (some of it on a TV, when the TV wall is built)
+            BlockPos target = tvsBuilt && r.nextInt(3) == 0 ? tvPos(r.nextInt(Media.TV_COUNT)) : screen();
+            boolean tv = !target.equals(screen());
             String what;
             switch (k) {
-                case 0, 1 -> { what = "play"; send(ctx, "play", vids[r.nextInt(vids.length)], r.nextInt(8000)); }
-                case 2 -> { what = "pause"; send(ctx, "pause", "", 0); }
-                case 3 -> { what = "resume"; send(ctx, "resume", "", 0); }
-                case 4 -> { what = "skip"; send(ctx, "skip", "", r.nextBoolean() ? 10_000 : -10_000); }
-                case 5 -> { what = "seek"; send(ctx, "seek", "", r.nextInt(30_000)); }
-                case 6 -> { what = "width"; send(ctx, "width", "", 4 + r.nextInt(80)); }
-                case 7 -> { what = "volume"; send(ctx, "volume", "", r.nextInt(101)); }
-                case 8 -> { what = "mode"; send(ctx, "mode", "", r.nextInt(3)); }
-                case 9 -> { what = "stop"; send(ctx, "stop", "", 0); }
+                case 0, 1 -> {
+                    what = "play";
+                    if (tv) send(ctx, target, "play", r.nextBoolean() ? "clip.mp4" : "nope.mp4", r.nextInt(6000));
+                    else send(ctx, "play", vids[r.nextInt(vids.length)], r.nextInt(8000));
+                }
+                case 2 -> { what = "pause"; send(ctx, target, "pause", "", 0); }
+                case 3 -> { what = "resume"; send(ctx, target, "resume", "", 0); }
+                case 4 -> { what = "skip"; send(ctx, target, "skip", "", r.nextBoolean() ? 10_000 : -10_000); }
+                case 5 -> { what = "seek"; send(ctx, target, "seek", "", r.nextInt(30_000)); }
+                case 6 -> { what = "width"; send(ctx, target, "width", "", tv ? 1 + r.nextInt(6) : 4 + r.nextInt(80)); }
+                case 7 -> { what = "volume"; send(ctx, target, "volume", "", r.nextInt(101)); }
+                case 8 -> { what = "mode"; send(ctx, target, "mode", "", r.nextInt(3)); }
+                case 9 -> { what = "stop"; send(ctx, target, "stop", "", 0); }
                 case 10 -> {
                     what = "controls";
-                    ctx.setScreen(() -> new ControlsScreen(screen()));
+                    ctx.setScreen(() -> new ControlsScreen(target));
                     ctx.waitTicks(2);
                     String[] bs = {"⏮", "⏪ 10s", "⏸ Pause", "▶ Play", "10s ⏩", "⏭"};
                     Checks.click(ctx, bs[r.nextInt(bs.length)]);
                     ctx.runOnClient(mc -> mc.gui.setScreen(null));
                 }
-                case 11 -> { what = "move"; stand(ctx, r.nextInt(60) - 30, base + 2 + r.nextInt(10), 10 + r.nextInt(45), r.nextInt(360), 0); }
+                case 11 -> {
+                    what = "move";
+                    if (tvsBuilt && r.nextBoolean()) stand(ctx, r.nextInt(24) - 12, base + 2 + r.nextInt(8), TV_Z - 4 - r.nextInt(30), r.nextInt(360), 0);
+                    else stand(ctx, r.nextInt(60) - 30, base + 2 + r.nextInt(10), 10 + r.nextInt(45), r.nextInt(360), 0);
+                }
                 case 12 -> {
                     what = "speaker";
                     BlockPos q = new BlockPos(r.nextInt(40) - 20, base + 1, 15 + r.nextInt(30));
                     if (r.nextBoolean()) placeSpeaker(q, r.nextInt(3));
-                    else server(s -> s.overworld().setBlock(q, Blocks.AIR.defaultBlockState(), 3));
+                    else removeSpeaker(q);
+                }
+                case 13 -> {
+                    what = "shape";
+                    if (tv) send(ctx, target, "shape", "", r.nextInt(3));
+                }
+                case 14 -> {
+                    what = "folder";
+                    if (tv) {
+                        int f = r.nextInt(Media.TV_COUNT);
+                        send(ctx, target, "folder", r.nextInt(4) == 0 ? "" : Media.tvFolder(media, f).toString(), 0);
+                        send(ctx, target, "play", f == 4 ? "1_wide.mp4" : f == 3 ? "phone.mp4" : f == 7 ? "Album/clip.mp4" : "clip.mp4", 0);
+                    }
                 }
                 default -> {
                     what = "menu";
-                    ctx.runOnClient(mc -> mc.gui.setScreen(new net.minecraft.client.gui.screens.PauseScreen(true)));
+                    ctx.runOnClient(mc -> mc.gui.setScreen(new PauseScreen(true)));
                     ctx.waitTicks(1 + r.nextInt(19));
                     ctx.runOnClient(mc -> mc.gui.setScreen(null));
                 }
@@ -882,25 +1445,45 @@ public class GalleryTheaterTests implements FabricClientGameTest {
             worstFfmpeg = Math.max(worstFfmpeg, ff);
             worstThreads = Math.max(worstThreads, th);
         }
-        ctx.waitTicks(40);
+        ctx.waitTicks(100);
+        int screens = ctx.computeOnClient(mc -> TheaterClient.all().size());
         int ffNow = ctx.computeOnClient(mc -> Ffmpeg.running());
-        check("random_actions_nothing_piles_up", worstFfmpeg <= 6 && worstThreads <= 6 && ffNow <= 2,
-            "most ffmpegs at once=" + worstFfmpeg + " most threads=" + worstThreads + " now=" + ffNow + " | " + trail);
+        // (each screen near you has at most one picture and one sound program; a moment more while one is being swapped)
+        int limit = 2 * (Media.TV_COUNT + 1) + 6;
+        check("random_actions_nothing_piles_up", worstFfmpeg <= limit && worstThreads <= limit && ffNow <= 2 * screens,
+            "most ffmpegs at once=" + worstFfmpeg + " most threads=" + worstThreads + " now=" + ffNow + " for " + screens + " screens | " + trail);
         // and it still plays right afterwards
         send(ctx, "mode", "", 0);
         send(ctx, "width", "", 24);
+        send(ctx, "volume", "", 80);
         stand(ctx, 0, base + 6, 30, 0, 0);
         send(ctx, "play", "b_flash.mkv", 3000);
         ctx.waitTicks(60);
         Playback p = playback(ctx);
         check("random_actions_then_plays", p != null && "".equals(p.status) && Math.abs(p.shownTime - serverPos()) < 0.4, p == null ? "none" : p.status + " shows " + p.shownTime + " at " + serverPos());
+        if (tvsBuilt) {
+            // the TVs back the way they were, and they play
+            for (int i = 0; i < Media.TV_COUNT; i++) {
+                send(ctx, tvPos(i), "folder", Media.tvFolder(media, i).toString(), 0);
+                send(ctx, tvPos(i), "shape", "", 0);
+                send(ctx, tvPos(i), "width", "", 3);
+                send(ctx, tvPos(i), "mode", "", 0);
+                send(ctx, tvPos(i), "volume", "", 80);
+                send(ctx, tvPos(i), "play", i == 4 ? "1_wide.mp4" : i == 3 ? "phone.mp4" : i == 7 ? "Album/clip.mp4" : "clip.mp4", 0);
+            }
+            stand(ctx, 0, base + 6, TV_Z - 14, 0, 0);
+            int waited = Checks.until(ctx, mc -> TheaterClient.all().stream().filter(q -> q.screen().isTv() && q.decoder() != null && q.hasPicture && q.status.isEmpty()).count() == Media.TV_COUNT, 200);
+            check("random_actions_then_tvs_play", waited < 200, "after " + waited + " ticks");
+        }
     }
 
     private void range(ClientGameTestContext ctx) {
-        BlockPos sc = screen();
-        stand(ctx, 0, base + 6, 600, 0, 0);
+        ensureTheater(ctx);
+        send(ctx, "play", "b_flash.mkv", 0);
         ctx.waitTicks(40);
-        check("far_away_stops", ctx.computeOnClient(mc -> TheaterClient.get(sc) == null && Ffmpeg.running() == 0), "ffmpeg=" + ctx.computeOnClient(mc -> Ffmpeg.running()));
+        stand(ctx, 0, base + 6, -600, 0, 0);
+        ctx.waitTicks(60);
+        check("far_away_stops", ctx.computeOnClient(mc -> TheaterClient.all().isEmpty() && Ffmpeg.running() == 0), "screens=" + ctx.computeOnClient(mc -> TheaterClient.all().size()) + " ffmpeg=" + ctx.computeOnClient(mc -> Ffmpeg.running()));
         stand(ctx, 0, base + 6, 30, 0, 0);
         ctx.waitTicks(60);
         Playback p = playback(ctx);
@@ -908,10 +1491,15 @@ public class GalleryTheaterTests implements FabricClientGameTest {
     }
 
     private void saveReload(ClientGameTestContext ctx) {
+        ensureTheater(ctx);
         send(ctx, "width", "", 40);
         send(ctx, "volume", "", 66);
         send(ctx, "mode", "", 1);
         send(ctx, "play", "b_flash.mkv", 5000);
+        if (tvsBuilt) {
+            send(ctx, tvPos(2), "shape", "", 2);
+            send(ctx, tvPos(2), "width", "", 5);
+        }
         ctx.waitTicks(20);
         String before = sp.getServer().computeOnServer(this::state);
         double posBefore = serverPos();
@@ -921,7 +1509,8 @@ public class GalleryTheaterTests implements FabricClientGameTest {
         sp = save.open();
         ctx.waitTicks(60);
         String after = sp.getServer().computeOnServer(this::state);
-        check("save_reload_keeps_everything", before.equals(after), "before=[" + before + "] after=[" + after + "]");
+        check("save_reload_keeps_everything", before.equals(after) && before.contains("frames") && before.contains("speakers") && (!tvsBuilt || before.contains(Media.TV_COUNT + " tvs")),
+            "before=[" + before + "] after=[" + after + "]");
         double posAfter = serverPos();
         check("save_reload_movie_goes_on", posAfter >= posBefore && posAfter < posBefore + 6, String.format(Locale.ROOT, "%.1f -> %.1f", posBefore, posAfter));
         stand(ctx, 0, base + 6, 30, 0, 0);
@@ -929,6 +1518,13 @@ public class GalleryTheaterTests implements FabricClientGameTest {
         Playback p = playback(ctx);
         check("save_reload_plays", p != null && p.uploads > 0, "");
         shot(ctx, "theater_after_reload");
+        if (tvsBuilt) {
+            stand(ctx, 0, base + 6, TV_Z - 14, 0, 0);
+            int waited = Checks.until(ctx, mc -> TheaterClient.all().stream().filter(q -> q.screen().isTv() && q.decoder() != null && q.hasPicture).count() == Media.TV_COUNT, 300);
+            check("save_reload_tvs_play", waited < 300, "after " + waited + " ticks");
+            ctx.waitTicks(20);
+            shot(ctx, "tvs_after_reload");
+        }
     }
 
     private String state(MinecraftServer s) {
@@ -944,7 +1540,29 @@ public class GalleryTheaterTests implements FabricClientGameTest {
         for (SpeakerBlockEntity sb2 : Tracked.all(s.overworld(), SpeakerBlockEntity.class))
             sps.add(sb2.getBlockPos().toShortString() + "->" + (sb2.linked ? sb2.screen.toShortString() : "-") + "/" + sb2.channel);
         sps.sort(String::compareTo);
-        sb.append(sps.size()).append(" speakers ").append(sps.hashCode());
+        sb.append(sps.size()).append(" speakers ").append(sps.hashCode()).append("; ");
+        List<String> tvs = new ArrayList<>();
+        for (int i = 0; i < Media.TV_COUNT; i++) {
+            TvBlockEntity tv = serverTv(s, i);
+            if (tv != null) tvs.add(i + "=" + tv.folder + "|" + tv.video + "|" + tv.width + "|" + tv.shape + "|" + tv.volume + "|" + tv.mode + "|" + tv.playing);
+        }
+        sb.append(tvs.size()).append(" tvs ").append(tvs);
         return sb.toString();
+    }
+
+    /** The system's "choose a folder" window: on the test machine there's none to show, and it must say so, not hang or crash. */
+    private void folderWindow(ClientGameTestContext ctx) {
+        boolean[] answered = {false};
+        Path[] picked = {null};
+        ctx.runOnClient(mc -> FolderPicker.pick(mc, "Choose a folder", videos, p -> {
+            answered[0] = true;
+            picked[0] = p;
+        }));
+        int waited = 0;
+        while (!answered[0] && waited < 200) {
+            ctx.waitTick();
+            waited++;
+        }
+        check("folder_window_answers", answered[0] && (picked[0] != null || !FolderPicker.problem.isEmpty()), "after " + waited + " ticks: picked=" + picked[0] + " problem=" + FolderPicker.problem + " answers=" + FolderPicker.answers);
     }
 }

@@ -43,6 +43,17 @@ for i in range(5):
 save(im, "block/theater_screen.png")
 save(Image.new("RGBA", (16, 16), (30, 30, 34, 255)), "block/theater_screen_side.png")
 
+# ---- TV: its small wall mount (the block itself), and its picture for the inventory
+save(Image.new("RGBA", (16, 16), (26, 26, 30, 255)), "block/tv_mount.png")
+im = Image.new("RGBA", (16, 16), (0, 0, 0, 0))
+d = ImageDraw.Draw(im)
+d.rectangle([1, 3, 14, 11], fill=(16, 16, 20, 255), outline=(52, 54, 62, 255))
+d.rectangle([2, 4, 13, 10], fill=(28, 44, 66, 255))
+d.polygon([(6, 5), (6, 9), (10, 7)], fill=(90, 180, 230, 255))
+d.rectangle([7, 12, 8, 12], fill=(52, 54, 62, 255))
+d.rectangle([4, 13, 11, 13], fill=(52, 54, 62, 255))
+save(im, "item/tv.png")
+
 # ---- speaker: dark cabinet, a cone and a tweeter
 def cabinet():
     im = Image.new("RGBA", (16, 16), (34, 34, 38, 255))
@@ -92,6 +103,13 @@ d.polygon([(W/2 - 22, H/2 - 92), (W/2 - 22, H/2 - 8), (W/2 + 44, H/2 - 50)], fil
 centered(d, H/2 + 50, "Theater Screen", font(44, True), (236, 238, 242))
 centered(d, H/2 + 110, "Right-click the screen, or press V, to pick a video", font(26), (155, 163, 174))
 save(im, "screen/idle.png")
+
+im = base(); d = ImageDraw.Draw(im)
+d.rounded_rectangle([W/2 - 110, H/2 - 150, W/2 + 110, H/2 - 20], radius=12, outline=(90, 180, 230), width=6)
+d.polygon([(W/2 - 20, H/2 - 118), (W/2 - 20, H/2 - 52), (W/2 + 34, H/2 - 85)], fill=(90, 180, 230))
+centered(d, H/2 + 30, "TV", font(64, True), (236, 238, 242))
+centered(d, H/2 + 120, "Right-click to choose its folder of videos", font(30), (155, 163, 174))
+save(im, "screen/idle_tv.png")
 
 im = base(); d = ImageDraw.Draw(im)
 d.ellipse([W/2 - 60, H/2 - 120, W/2 + 60, H/2], outline=(242, 196, 109), width=6)

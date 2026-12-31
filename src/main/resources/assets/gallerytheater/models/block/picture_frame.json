@@ -1,7 +1,7 @@
 {
   "textures": {
     "front": "gallerytheater:block/picture_frame",
-    "back": "gallerytheater:block/picture_frame_back",
+    "side": "gallerytheater:block/picture_frame_back",
     "particle": "gallerytheater:block/picture_frame_back"
   },
   "elements": [
@@ -17,23 +17,23 @@
         16
       ],
       "faces": {
-        "north": {
-          "texture": "#front"
-        },
         "south": {
-          "texture": "#back"
+          "texture": "#side"
         },
         "east": {
-          "texture": "#back"
+          "texture": "#side"
         },
         "west": {
-          "texture": "#back"
+          "texture": "#side"
         },
         "up": {
-          "texture": "#back"
+          "texture": "#side"
         },
         "down": {
-          "texture": "#back"
+          "texture": "#side"
+        },
+        "north": {
+          "texture": "#front"
         }
       }
     }

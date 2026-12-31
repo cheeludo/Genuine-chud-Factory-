@@ -11,7 +11,7 @@ import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.gallerytheater.ModContent;
 import net.gallerytheater.Tracked;
 import net.gallerytheater.block.RemoteItem;
-import net.gallerytheater.block.TheaterScreenBlockEntity;
+import net.gallerytheater.block.VideoScreenBlockEntity;
 import net.gallerytheater.client.gallery.FrameRenderer;
 import net.gallerytheater.client.gallery.GalleryScreen;
 import net.gallerytheater.client.gallery.Images;
@@ -32,6 +32,7 @@ public class GalleryTheaterClient implements ClientModInitializer {
     public void onInitializeClient() {
         BlockEntityRenderers.register(ModContent.FRAME_BE, ctx -> new FrameRenderer());
         BlockEntityRenderers.register(ModContent.SCREEN_BE, ctx -> new TheaterRenderer());
+        BlockEntityRenderers.register(ModContent.TV_BE, ctx -> new TheaterRenderer());
         ClientBlockEntityEvents.BLOCK_ENTITY_LOAD.register((be, level) -> Tracked.CLIENT.add(be));
         ClientBlockEntityEvents.BLOCK_ENTITY_UNLOAD.register((be, level) -> Tracked.CLIENT.remove(be));
         Tracked.openFrame = pos -> Minecraft.getInstance().gui.setScreen(new GalleryScreen(pos));
@@ -42,14 +43,13 @@ public class GalleryTheaterClient implements ClientModInitializer {
         THEATER = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.gallerytheater.theater", InputConstants.KEY_V, cat));
 
         ClientTickEvents.END_CLIENT_TICK.register(mc -> {
-            DropImport.install(mc);
             if (mc.player != null) {
                 while (GALLERY.consumeClick()) if (mc.gui.screen() == null) mc.gui.setScreen(new GalleryScreen(null));
                 while (THEATER.consumeClick()) {
                     if (mc.gui.screen() != null || mc.level == null) continue;
-                    TheaterScreenBlockEntity s = Tracked.nearestScreen(mc.level, mc.player.getEyePosition(), RemoteItem.RANGE);
+                    VideoScreenBlockEntity s = Tracked.nearestVideoScreen(mc.level, mc.player.getEyePosition(), RemoteItem.RANGE);
                     if (s != null) mc.gui.setScreen(new ControlsScreen(s.getBlockPos()));
-                    else mc.player.sendSystemMessage(Component.literal("📺 No theater screen within " + (int) RemoteItem.RANGE + " blocks").withColor(0xFFB8E0FF));
+                    else mc.player.sendSystemMessage(Component.literal("📺 No theater screen or TV within " + (int) RemoteItem.RANGE + " blocks").withColor(0xFFB8E0FF));
                 }
             }
             TheaterClient.tick(mc);

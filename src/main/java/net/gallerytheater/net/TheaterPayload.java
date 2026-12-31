@@ -8,9 +8,10 @@ import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 
 /**
- * From the theater controls: play (text = video, value = from ms), pause, resume, seek (value = ms), skip (value = +-
- * ms), stop, width, volume, mode (value), ended (text = the next video, value = the timeline serial), link (value =
- * range in blocks: every speaker around joins this screen).
+ * From a screen's controls (the theater or a TV): play (text = video, value = from ms), pause, resume, seek (value = ms),
+ * skip (value = +- ms), stop, width, volume, mode (value), ended (text = the next video, value = the timeline serial);
+ * theater only: link (value = range in blocks: every speaker around joins this screen); TV only: folder (text), shape
+ * (value), aspect (value = the video's width / height x 1000).
  */
 public record TheaterPayload(BlockPos pos, String action, String text, long value) implements CustomPacketPayload {
     public static final Type<TheaterPayload> TYPE = new Type<>(ModContent.id("theater"));

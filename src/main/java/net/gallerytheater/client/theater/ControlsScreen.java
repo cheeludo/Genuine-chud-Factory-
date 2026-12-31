@@ -4,8 +4,10 @@ import com.mojang.blaze3d.platform.InputConstants;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.gallerytheater.Tracked;
-import net.gallerytheater.block.TheaterScreenBlockEntity;
+import net.gallerytheater.block.TvBlockEntity;
+import net.gallerytheater.block.VideoScreenBlockEntity;
 import net.gallerytheater.client.DropImport;
+import net.gallerytheater.client.FolderPicker;
 import net.gallerytheater.client.Folders;
 import net.gallerytheater.client.SettingsScreen;
 import net.gallerytheater.client.Ui;
@@ -18,37 +20,49 @@ import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
+import net.minecraft.world.phys.Vec3;
 
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * The theater controls, at the bottom of your screen so the movie stays in view: what's playing, a bar to jump
- * anywhere, previous / back 10 s / pause / forward 10 s / next, volume; the list of your videos; screen size, what
- * happens at the end, and the speakers. Space pauses, the arrow keys go back / forward 10 seconds.
+ * The controls of a screen (the theater or a TV), at the bottom of your view so the picture stays visible: what's
+ * playing, a bar to jump anywhere, previous / back 10 s / pause / forward 10 s / next, volume; the list of its
+ * videos; its size, and what happens at the end. The theater also links speakers; a TV also has its own folder and
+ * shape. Space pauses, the arrow keys go back / forward 10 seconds. Videos dropped on the window are added to the
+ * screen's folder; a folder dropped on a TV becomes its folder.
  */
 @Environment(EnvType.CLIENT)
 public class ControlsScreen extends Screen {
     private static final int H = 96, ROW = 14, LIST_ROWS = 10;
-    private int W = 440;
     private final BlockPos pos;
-    private int left, top;
-    private Button playButton, listButton, modeButton;
+    private int W = 440, left, top;
+    private Button playButton, listButton, modeButton, shapeButton;
     private boolean listOpen, seeking;
     private double seekPreview;
     private int listScroll;
     private volatile List<Folders.Entry> videos = List.of();
     private long listedAt;
-    /** Durations of the videos in the list (read on a helper thread). */
-    private static final java.util.Map<String, Double> DURATIONS = new java.util.concurrent.ConcurrentHashMap<>();
+    private String listedFolder = "";
+    /** Lengths of the videos in the list (read on a helper thread), by file. */
+    private static final Map<String, Double> DURATIONS = new ConcurrentHashMap<>();
 
     public ControlsScreen(BlockPos pos) {
-        super(Component.literal("Theater"));
+        super(Component.literal("Screen controls"));
         this.pos = pos;
     }
 
-    private TheaterScreenBlockEntity be() {
-        if (minecraft == null || minecraft.level == null) return null;
-        return minecraft.level.getBlockEntity(pos) instanceof TheaterScreenBlockEntity s ? s : null;
+    private VideoScreenBlockEntity be() {
+        if (minecraft.level == null) return null;
+        return minecraft.level.getBlockEntity(pos) instanceof VideoScreenBlockEntity s ? s : null;
+    }
+
+    private boolean isTv() {
+        return be() instanceof TvBlockEntity;
     }
 
     private void send(String action, String text, long value) {
@@ -57,12 +71,14 @@ public class ControlsScreen extends Screen {
 
     @Override
     protected void init() {
-        TheaterScreenBlockEntity be = be();
+        VideoScreenBlockEntity be = be();
+        boolean tv = be instanceof TvBlockEntity;
         W = Math.min(440, width - 8);
         left = (width - W) / 2;
         top = height - H - 8;
+        int x = left + 10, right = left + W - 10;
+        // the transport row
         int y = top + 38;
-        int x = left + 10;
         addRenderableWidget(Button.builder(Component.literal("⏮"), b -> previous())
             .tooltip(Tooltip.create(Component.literal("Previous video"))).bounds(x, y, 26, 20).build());
         addRenderableWidget(Button.builder(Component.literal("⏪ 10s"), b -> send("skip", "", -10_000))
@@ -73,52 +89,76 @@ public class ControlsScreen extends Screen {
             .tooltip(Tooltip.create(Component.literal("Forward 10 seconds (→)"))).bounds(x + 154, y, 50, 20).build());
         addRenderableWidget(Button.builder(Component.literal("⏭"), b -> next())
             .tooltip(Tooltip.create(Component.literal("Next video"))).bounds(x + 208, y, 26, 20).build());
-        int vw = Math.min(150, W - 20 - 240);
-        addRenderableWidget(new VolumeSlider(left + W - 10 - vw, y, vw, be == null ? 80 : be.volume));
+        addRenderableWidget(new VolumeSlider(x + 238, y, right - (x + 238), be == null ? 80 : be.volume));
+        // the second row: from the right: Done, settings, then the theater's speakers or the TV's folder and shape
         y += 26;
-        // left: the list, the size, the end; right: speakers, settings, done
+        int rx = right;
+        rx -= 38;
+        addRenderableWidget(Button.builder(Component.literal("Done"), b -> onClose()).bounds(rx, y, 38, 20).build());
+        rx -= 24;
+        addRenderableWidget(Button.builder(Component.literal("⚙"), b -> minecraft.gui.setScreen(new SettingsScreen(this)))
+            .tooltip(Tooltip.create(Component.literal("Settings: folders, quality, the video player"))).bounds(rx, y, 20, 20).build());
+        if (tv) {
+            rx -= 56;
+            addRenderableWidget(Button.builder(Component.literal("Folder…"), b -> chooseFolder())
+                .tooltip(Tooltip.create(Component.literal("Choose the folder this TV plays. You can also drag a folder from your computer onto this window.")))
+                .bounds(rx, y, 52, 20).build());
+            rx -= 72;
+            shapeButton = addRenderableWidget(Button.builder(Component.literal(shapeLabel()), b -> {
+                if (be() instanceof TvBlockEntity t) send("shape", "", (t.shape + 1) % TvBlockEntity.SHAPES.length);
+            }).tooltip(Tooltip.create(Component.literal("Auto: the TV takes the shape of each video (wide or tall). Wide / Tall: it keeps that shape.")))
+                .bounds(rx, y, 68, 20).build());
+        } else {
+            int linkW = W >= 380 ? 80 : 44;
+            rx -= linkW + 4;
+            addRenderableWidget(Button.builder(Component.literal(W >= 380 ? "Link speakers" : "Link"), b -> send("link", "", 48))
+                .tooltip(Tooltip.create(Component.literal("Every speaker within 48 blocks plays for this screen"))).bounds(rx, y, linkW, 20).build());
+        }
+        // from the left: the list, what happens at the end, and the size slider takes the room that's left
         listButton = addRenderableWidget(Button.builder(Component.literal(listOpen ? "Videos ▾" : "Videos ▴"), b -> {
             listOpen = !listOpen;
             b.setMessage(Component.literal(listOpen ? "Videos ▾" : "Videos ▴"));
-        }).bounds(x, y, 62, 20).build());
-        addRenderableWidget(new SizeSlider(x + 66, y, 96, be == null ? 24 : be.width));
+        }).bounds(x, y, 56, 20).build());
         modeButton = addRenderableWidget(Button.builder(Component.literal(modeLabel()), b -> {
-            TheaterScreenBlockEntity s = be();
-            if (s != null) send("mode", "", (s.mode + 1) % TheaterScreenBlockEntity.MODES.length);
-        }).tooltip(Tooltip.create(Component.literal("What happens when a video ends"))).bounds(x + 166, y, 84, 20).build());
-        int rx = left + W - 10;
-        addRenderableWidget(Button.builder(Component.literal("Done"), b -> onClose()).bounds(rx - 40, y, 40, 20).build());
-        addRenderableWidget(Button.builder(Component.literal("⚙"), b -> minecraft.gui.setScreen(new SettingsScreen(this)))
-            .tooltip(Tooltip.create(Component.literal("Settings: folders, quality, the video player"))).bounds(rx - 64, y, 20, 20).build());
-        int linkW = W >= 440 ? 80 : 50;
-        addRenderableWidget(Button.builder(Component.literal(W >= 440 ? "Link speakers" : "Link"), b -> send("link", "", 48))
-            .tooltip(Tooltip.create(Component.literal("Every speaker within 48 blocks plays for this screen"))).bounds(rx - 68 - linkW, y, linkW, 20).build());
+            VideoScreenBlockEntity s = be();
+            if (s != null) send("mode", "", (s.mode + 1) % VideoScreenBlockEntity.MODES.length);
+        }).tooltip(Tooltip.create(Component.literal("What happens when a video ends: the next one in the folder (round and round), the same one again, or stop")))
+            .bounds(x + 60, y, 70, 20).build());
+        int sx = x + 134, sw = rx - 4 - sx;
+        if (be != null && sw >= 40) addRenderableWidget(new SizeSlider(sx, y, sw, be));
     }
 
     private String playLabel() {
-        TheaterScreenBlockEntity be = be();
+        VideoScreenBlockEntity be = be();
         if (be == null || be.video.isEmpty()) return "▶ Play";
         return be.playing ? "⏸ Pause" : "▶ Play";
     }
 
     private String modeLabel() {
-        TheaterScreenBlockEntity be = be();
-        return "At end: " + switch (be == null ? 0 : be.mode) {
+        VideoScreenBlockEntity be = be();
+        return "End: " + switch (be == null ? 0 : be.mode) {
             case 1 -> "Repeat";
             case 2 -> "Stop";
             default -> "Next";
         };
     }
 
+    private String shapeLabel() {
+        return "Shape: " + (be() instanceof TvBlockEntity t ? TvBlockEntity.SHAPES[t.shape] : "Auto");
+    }
+
     // ---------------------------------------------------------------- what the buttons do
 
     private void togglePause() {
-        TheaterScreenBlockEntity be = be();
+        VideoScreenBlockEntity be = be();
         if (be == null) return;
         if (be.video.isEmpty()) {
-            String first = TheaterClient.neighbor("", 1);
+            String first = TheaterClient.neighbor(be, "", 1);
             if (!first.isEmpty()) send("play", first, 0);
-            else listOpen = true;
+            else {
+                listOpen = true;
+                listButton.setMessage(Component.literal("Videos ▾"));
+            }
         } else if (be.playing) send("pause", "", 0);
         else {
             // paused at the very end: start again
@@ -129,21 +169,79 @@ public class ControlsScreen extends Screen {
     }
 
     private void next() {
-        TheaterScreenBlockEntity be = be();
+        VideoScreenBlockEntity be = be();
         if (be == null) return;
-        String n = TheaterClient.neighbor(be.video, 1);
+        String n = TheaterClient.neighbor(be, be.video, 1);
         if (!n.isEmpty()) send("play", n, 0);
     }
 
     private void previous() {
-        TheaterScreenBlockEntity be = be();
+        VideoScreenBlockEntity be = be();
         if (be == null) return;
         // a few seconds in: back to the start of this one (like any player); else the one before
         if (!be.video.isEmpty() && be.positionNow() > 4000) send("seek", "", 0);
         else {
-            String n = TheaterClient.neighbor(be.video, -1);
+            String n = TheaterClient.neighbor(be, be.video, -1);
             if (!n.isEmpty()) send("play", n, 0);
         }
+    }
+
+    /** The system's folder window, for a TV. */
+    private void chooseFolder() {
+        if (!(be() instanceof TvBlockEntity t)) return;
+        FolderPicker.pick(minecraft, "Choose the folder this TV plays", Folders.tvFolder(t.folder), picked -> {
+            if (picked != null) setFolder(picked);
+            else if (!FolderPicker.problem.isEmpty()) DropImport.say(FolderPicker.problem);
+        });
+    }
+
+    /** This TV plays that folder from now on, starting with its first video. */
+    public void setFolder(Path folder) {
+        if (!isTv() || folder == null) return;
+        send("folder", folder.toString(), 0);
+        listedAt = 0;
+        Thread t = new Thread(() -> {
+            List<Folders.Entry> list = Folders.list(folder, false);
+            minecraft.execute(() -> {
+                if (!list.isEmpty()) send("play", list.get(0).name(), 0);
+                DropImport.say(list.isEmpty() ? "This TV's folder is set. There are no videos in it yet: drag some onto this window"
+                    : "This TV now plays " + Ui.count(list.size(), "video", "videos") + " from " + folder.getFileName());
+            });
+        }, "gallerytheater-tv-folder");
+        t.setDaemon(true);
+        t.start();
+    }
+
+    @Override
+    public void onFilesDrop(List<Path> paths) {
+        VideoScreenBlockEntity be = be();
+        if (be == null || paths.isEmpty()) return;
+        if (be instanceof TvBlockEntity) {
+            // a folder dropped on a TV: the TV plays it (nothing is copied)
+            for (Path p : paths) {
+                if (Files.isDirectory(p)) {
+                    setFolder(p);
+                    return;
+                }
+            }
+        }
+        Path folder = Playback.folderOf(be);
+        if (folder == null) {
+            DropImport.say("Choose a folder for this TV first (Folder…), or drag a whole folder onto this window");
+            return;
+        }
+        // files: videos into this screen's folder (pictures into the gallery); if nothing is playing, the first new one starts
+        DropImport.importFiles(paths, folder, r -> {
+            listedAt = 0;
+            VideoScreenBlockEntity now = be();
+            if (now == null || !now.video.isEmpty() || r.videos() == 0) return;
+            for (Path c : r.copied()) {
+                if (Folders.isVideo(c) && c.startsWith(folder)) {
+                    send("play", folder.relativize(c).toString().replace('\\', '/'), 0);
+                    return;
+                }
+            }
+        });
     }
 
     // ---------------------------------------------------------------- input
@@ -194,6 +292,16 @@ public class ControlsScreen extends Screen {
     }
 
     @Override
+    public boolean mouseReleased(MouseButtonEvent event) {
+        if (seeking) {
+            seeking = false;
+            send("seek", "", Math.round(seekPreview * 1000));
+            return true;
+        }
+        return super.mouseReleased(event);
+    }
+
+    @Override
     public boolean mouseScrolled(double x, double y, double dx, double dy) {
         if (listOpen && dy != 0 && y < top) {
             listScroll = Math.clamp(listScroll - (int) Math.signum(dy), 0, Math.max(0, videos.size() - LIST_ROWS));
@@ -229,35 +337,31 @@ public class ControlsScreen extends Screen {
     @Override
     public void tick() {
         super.tick();
-        TheaterScreenBlockEntity be = be();
-        if (be == null || minecraft.player == null || minecraft.player.distanceToSqr(center(be)) > 176 * 176) {
+        VideoScreenBlockEntity be = be();
+        if (be == null || minecraft.player == null || minecraft.player.distanceToSqr(Vec3.atCenterOf(be.getBlockPos())) > 176 * 176) {
             onClose();
             return;
         }
         playButton.setMessage(Component.literal(playLabel()));
         modeButton.setMessage(Component.literal(modeLabel()));
-        // a seek drag ends when the mouse button comes up
-        if (seeking && org.lwjgl.glfw.GLFW.glfwGetMouseButton(minecraft.getWindow().handle(), 0) != org.lwjgl.glfw.GLFW.GLFW_PRESS) {
-            seeking = false;
-            send("seek", "", Math.round(seekPreview * 1000));
-        }
-        if (System.currentTimeMillis() - listedAt > 3000) {
+        if (shapeButton != null) shapeButton.setMessage(Component.literal(shapeLabel()));
+        // the list of this screen's videos, read again every few seconds (and at once when its folder changes)
+        Path folder = Playback.folderOf(be);
+        String fk = folder == null ? "" : folder.toString();
+        if (!fk.equals(listedFolder) || System.currentTimeMillis() - listedAt > 3000) {
+            listedFolder = fk;
             listedAt = System.currentTimeMillis();
             Thread t = new Thread(() -> {
-                List<Folders.Entry> v = Folders.list(Folders.videos(), false);
+                List<Folders.Entry> v = folder == null ? List.of() : Folders.list(folder, false);
                 videos = v;
                 for (Folders.Entry e : v) {
-                    if (DURATIONS.containsKey(e.name())) continue;
-                    DURATIONS.put(e.name(), Ffmpeg.find() == null ? 0.0 : Ffmpeg.probe(e.path()).duration());
+                    String key = e.path().toString();
+                    if (!DURATIONS.containsKey(key)) DURATIONS.put(key, Ffmpeg.find() == null ? 0.0 : Ffmpeg.probe(e.path()).duration());
                 }
             }, "gallerytheater-videos");
             t.setDaemon(true);
             t.start();
         }
-    }
-
-    private static net.minecraft.world.phys.Vec3 center(TheaterScreenBlockEntity be) {
-        return net.minecraft.world.phys.Vec3.atCenterOf(be.getBlockPos());
     }
 
     /** Tests: show the video list. */
@@ -266,17 +370,11 @@ public class ControlsScreen extends Screen {
         listButton.setMessage(Component.literal("Videos ▾"));
     }
 
-    /** Presses a control by name (tests): prev, back, pause, forward, next. */
-    public void pressForTest(String what) {
-        switch (what) {
-            case "prev" -> previous();
-            case "back" -> send("skip", "", -10_000);
-            case "pause" -> togglePause();
-            case "forward" -> send("skip", "", 10_000);
-            case "next" -> next();
-            default -> {
-            }
-        }
+    /** Tests: the videos listed for this screen. */
+    public List<String> listedForTest() {
+        List<String> names = new ArrayList<>();
+        for (Folders.Entry e : videos) names.add(e.name());
+        return names;
     }
 
     // ---------------------------------------------------------------- drawing
@@ -290,13 +388,13 @@ public class ControlsScreen extends Screen {
     @Override
     public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
         super.extractRenderState(g, mouseX, mouseY, partialTick);
-        TheaterScreenBlockEntity be = be();
+        VideoScreenBlockEntity be = be();
         if (be == null) return;
         Playback p = TheaterClient.get(pos);
         double dur = p == null ? 0 : p.info.duration();
         double now = seeking ? seekPreview : be.positionNow() / 1000.0;
         if (dur > 0) now = Math.min(now, dur);
-        String title = be.video.isEmpty() ? "Nothing playing" : Folders.title(be.video);
+        String title = be.video.isEmpty() ? (be.isTv() ? "TV: nothing playing" : "Nothing playing") : Folders.title(be.video);
         String time = be.video.isEmpty() ? "" : Ui.time(now) + (dur > 0 ? " / " + Ui.time(dur) : "");
         g.text(font, (be.video.isEmpty() ? "■ " : be.playing ? "▶ " : "⏸ ") + Ui.fit(font, title, W - 40 - font.width(time)), left + 10, top + 9, Ui.TEXT, true);
         g.text(font, time, left + W - 10 - font.width(time), top + 9, Ui.MUTED, false);
@@ -312,24 +410,32 @@ public class ControlsScreen extends Screen {
                 g.text(font, t, mouseX - font.width(t) / 2, y - 12, Ui.TEXT, true);
             }
         }
-        // speakers and messages, above the panel
-        int speakers = minecraft.level == null ? 0 : Tracked.speakersOf(minecraft.level, pos).size();
-        String sp = speakers == 0 ? "No speakers: the screen plays its own sound" : Ui.count(speakers, "speaker", "speakers")
-            + (p != null && p.outCount() > 0 ? " (" + p.outCount() + " nearest playing)" : "");
-        String msg = p != null && !p.message.isEmpty() ? p.message
-            : DropImport.busy || System.currentTimeMillis() - DropImport.statusAt < 6000 ? DropImport.status : "";
+        // one line above the panel: where the sound comes from (the theater) or the folder (a TV), and any message
+        String info;
+        if (be instanceof TvBlockEntity tv) {
+            Path folder = Folders.tvFolder(tv.folder);
+            info = folder == null ? "No folder yet: press Folder…, or drag a folder onto this window" : "Folder: " + folder;
+        } else {
+            int speakers = minecraft.level == null ? 0 : Tracked.speakersOf(minecraft.level, pos).size();
+            info = speakers == 0 ? "No speakers: the screen plays its own sound" : Ui.count(speakers, "speaker", "speakers")
+                + (p != null && p.outCount() > 0 ? " (" + p.outCount() + " nearest playing)" : "");
+        }
+        boolean recent = DropImport.busy || System.currentTimeMillis() - DropImport.statusAt < 6000;
+        String msg = recent ? DropImport.status : p != null ? p.message : "";
         int my = (listOpen ? listTop() : top) - 12;
-        g.text(font, sp, left + 2, my, Ui.MUTED, true);
-        if (!msg.isEmpty()) g.text(font, Ui.fit(font, msg, W - 8 - font.width(sp)), left + W - 2 - Math.min(font.width(msg), W - 8 - font.width(sp)), my,
-            p != null && !p.message.isEmpty() ? Ui.WARN : Ui.GOOD, true);
+        if (!msg.isEmpty()) g.text(font, Ui.fit(font, msg, W - 4), left + 2, my, recent ? Ui.GOOD : Ui.WARN, true);
+        else g.text(font, Ui.fit(font, info, W - 4), left + 2, my, Ui.MUTED, true);
         if (listOpen) drawList(g, be, mouseX, mouseY);
     }
 
-    private void drawList(GuiGraphicsExtractor g, TheaterScreenBlockEntity be, int mouseX, int mouseY) {
+    private void drawList(GuiGraphicsExtractor g, VideoScreenBlockEntity be, int mouseX, int mouseY) {
         int y0 = listTop();
-        g.text(font, "Your videos  ·  " + Ui.count(videos.size(), "video", "videos") + "  ·  drop videos onto this window to add them", left + 8, y0 + 4, Ui.MUTED, false);
+        Path folder = Playback.folderOf(be);
+        String head = (be.isTv() ? "This TV's videos" : "Your videos") + "  ·  " + Ui.count(videos.size(), "video", "videos") + "  ·  drop videos onto this window to add them";
+        g.text(font, Ui.fit(font, head, W - 16), left + 8, y0 + 4, Ui.MUTED, false);
         if (videos.isEmpty()) {
-            g.text(font, "None yet: put videos in " + Ui.fit(font, Folders.videos().toString(), W - 120), left + 8, y0 + 22, Ui.TEXT, false);
+            String none = folder == null ? "This TV has no folder yet: press Folder…, or drag a folder onto this window" : "None yet: put videos in " + folder;
+            g.text(font, Ui.fit(font, none, W - 16), left + 8, y0 + 22, Ui.TEXT, false);
             return;
         }
         listScroll = Math.clamp(listScroll, 0, Math.max(0, videos.size() - LIST_ROWS));
@@ -342,7 +448,7 @@ public class ControlsScreen extends Screen {
             boolean now = e.name().equals(be.video);
             if (i == hover) g.fill(left + 4, y - 1, left + W - 4, y + ROW - 2, 0xFF2F343C);
             g.text(font, (now ? "▶ " : "   ") + Ui.fit(font, e.name(), W - 70), left + 8, y + 2, now ? Ui.ACCENT : Ui.TEXT, false);
-            Double d = DURATIONS.get(e.name());
+            Double d = DURATIONS.get(e.path().toString());
             if (d != null && d > 0) {
                 String t = Ui.time(d);
                 g.text(font, t, left + W - 8 - font.width(t), y + 2, Ui.MUTED, false);
@@ -373,8 +479,8 @@ public class ControlsScreen extends Screen {
 
         @Override
         protected void applyValue() {
-            // (the sound follows right away; the server hears it when you let go)
-            TheaterScreenBlockEntity be = be();
+            // (you hear it right away; the server is told when you let go)
+            VideoScreenBlockEntity be = be();
             if (be != null) be.volume = (int) Math.round(value * 100);
         }
 
@@ -386,18 +492,22 @@ public class ControlsScreen extends Screen {
     }
 
     private final class SizeSlider extends AbstractSliderButton {
-        SizeSlider(int x, int y, int w, int width) {
-            super(x, y, w, 20, Component.empty(), (width - TheaterScreenBlockEntity.MIN_WIDTH) / (double) (TheaterScreenBlockEntity.MAX_WIDTH - TheaterScreenBlockEntity.MIN_WIDTH));
+        private final int min, max;
+
+        SizeSlider(int x, int y, int w, VideoScreenBlockEntity be) {
+            super(x, y, w, 20, Component.empty(), (be.width - be.minWidth()) / (double) (be.maxWidth() - be.minWidth()));
+            min = be.minWidth();
+            max = be.maxWidth();
             updateMessage();
         }
 
         private int blocks() {
-            return TheaterScreenBlockEntity.MIN_WIDTH + (int) Math.round(value * (TheaterScreenBlockEntity.MAX_WIDTH - TheaterScreenBlockEntity.MIN_WIDTH));
+            return min + (int) Math.round(value * (max - min));
         }
 
         @Override
         protected void updateMessage() {
-            setMessage(Component.literal("Size: " + blocks() + " wide"));
+            setMessage(Component.literal("Size: " + blocks()));
         }
 
         @Override

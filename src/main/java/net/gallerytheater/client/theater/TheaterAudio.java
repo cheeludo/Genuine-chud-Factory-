@@ -100,8 +100,8 @@ public final class TheaterAudio {
             return eof;
         }
 
-        public synchronized Tap tap(int channel, float volume) {
-            Tap t = new Tap(this, channel, volume);
+        public synchronized Tap tap(int channel) {
+            Tap t = new Tap(this, channel);
             taps.add(t);
             return t;
         }
@@ -161,7 +161,7 @@ public final class TheaterAudio {
         private final Song song;
         /** 0 both channels mixed, 1 left, 2 right. */
         public final int channel;
-        public volatile float volume;
+        private static final int RAMP = RATE / 100;
         private final AudioFormat format = new AudioFormat(RATE, 16, 1, true, false);
         /** The song frame it hands to the sound card next (before the song's start: silence first). */
         volatile long pos;
@@ -173,23 +173,23 @@ public final class TheaterAudio {
         private final long[] recent = new long[5];
         private long baseline = Long.MIN_VALUE;
         private double lastReadClock = Double.NaN;
-        /** Tests: how far off the clock this tap is (seconds, + = ahead) and how much it corrected in all (frames). */
+        /** Tests: how far off the clock this tap is (seconds, + = ahead), how much it corrected in all (frames), jumps made. */
         public volatile double offsetSec;
         public volatile long corrected;
+        public volatile int jumps;
         /** Loudness of what it just played (0..1). */
         public volatile float level;
         // what the sound card says it has played (when the game lets us ask it): {out start, out frames, song start, song frames}
         private final ArrayDeque<long[]> segments = new ArrayDeque<>();
         private long totalOut, lastReadNanos;
-        private double deviceErr = Double.NaN;
+        private double deviceErr = Double.NaN, rawErr;
         private long deviceAt;
         /** Tests: how far off the clock what you hear is, measured from the sound card (seconds, + = ahead). */
         public volatile double heardOffsetSec = Double.NaN;
 
-        Tap(Song song, int channel, float volume) {
+        Tap(Song song, int channel) {
             this.song = song;
             this.channel = channel;
-            this.volume = volume;
         }
 
         @Override
@@ -217,7 +217,12 @@ public final class TheaterAudio {
             if (device) {
                 // the sound card told us what it's playing: keep that on the clock (gently; small differences stay)
                 double e = deviceErr;
-                if (Math.abs(e) > RATE * 0.010) corr = (int) Math.clamp(e * 0.5, -n * 0.003, n * 0.003);
+                if (Math.abs(e) > RATE * 0.25) {
+                    // far off (the game held the sound back a while, say): jump straight to the right moment
+                    pos -= Math.round(rawErr);
+                    jumps++;
+                    deviceErr = Double.NaN;
+                } else if (Math.abs(e) > RATE * 0.010) corr = (int) Math.clamp(e * 0.5, -n * 0.003, n * 0.003);
             } else if (steady) {
                 // (the game asks a little late now and then, which only ever makes the queue look shorter: the
                 // longest of the last few is the true one)
@@ -253,7 +258,7 @@ public final class TheaterAudio {
             pos += m;
             corrected += corr;
             ByteBuffer out = ByteBuffer.allocateDirect(n * 2).order(ByteOrder.LITTLE_ENDIAN);
-            float vol = volume;
+            long outAt = totalOut - n; // (how loud is the speaker's own volume, set on the sound itself: it follows at once)
             double sum = 0;
             for (int i = 0; i < n; i++) {
                 double x;
@@ -265,8 +270,8 @@ public final class TheaterAudio {
                     double t = s - a;
                     x = sample(a) * (1 - t) + sample(b) * t;
                 }
-                double y = x * vol;
-                if (Math.abs(y) > 0.9) y = Math.signum(y) * (0.9 + 0.1 * Math.tanh((Math.abs(y) - 0.9) * 10)); // soft clip
+                double y = x;
+                if (outAt + i < RAMP) y *= (outAt + i) / (double) RAMP; // (a speaker joining mid-sound fades in over 10 ms: no click)
                 sum += y * y;
                 out.putShort((short) Math.round(Math.clamp(y, -1, 1) * 32767));
             }
@@ -290,22 +295,24 @@ public final class TheaterAudio {
 
         /** The sound card has played this many of the frames handed to it; the video's clock says clockNow. */
         public synchronized boolean observe(long playedOut, double clockNow) {
+            if (!started || playedOut < 0 || playedOut > totalOut) return false;
+            double expected = (clockNow - song.startSec) * RATE;
+            // where the next frames handed over will be heard, against where the clock will be then: this is what a
+            // correction now can still change (what's already queued plays as it is)
+            double eff = pos - (expected + (totalOut - playedOut));
+            rawErr = eff;
+            deviceErr = Double.isNaN(deviceErr) || System.nanoTime() - deviceAt > 2_000_000_000L ? eff : deviceErr * 0.85 + eff * 0.15;
+            deviceAt = System.nanoTime();
+            offsetSec = deviceErr / RATE;
+            // what's heard right now against the clock (for tests)
             for (long[] sgm : segments) {
                 if (playedOut >= sgm[0] && playedOut < sgm[0] + sgm[1]) {
                     double src = sgm[2] + (playedOut - sgm[0]) * (double) sgm[3] / sgm[1];
-                    double err = src - (clockNow - song.startSec) * RATE;
-                    // corrections already handed over but not played yet will take this much off
-                    long pending = 0;
-                    for (long[] q : segments) if (q[0] > playedOut) pending += q[1] - q[3];
-                    double eff = err - pending;
-                    deviceErr = Double.isNaN(deviceErr) || System.nanoTime() - deviceAt > 2_000_000_000L ? eff : deviceErr * 0.85 + eff * 0.15;
-                    deviceAt = System.nanoTime();
-                    heardOffsetSec = err / RATE;
-                    offsetSec = deviceErr / RATE;
-                    return true;
+                    heardOffsetSec = (src - expected) / RATE;
+                    break;
                 }
             }
-            return false;
+            return true;
         }
 
         private double sample(int i) {

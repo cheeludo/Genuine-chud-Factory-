@@ -3,6 +3,10 @@ package net.gallerytheater;
 import net.gallerytheater.client.Folders;
 import net.gallerytheater.client.Importer;
 import net.gallerytheater.client.gallery.Exif;
+import net.gallerytheater.block.ScreenShape;
+import net.gallerytheater.client.WindowsFolderWindow;
+import net.gallerytheater.client.theater.Decoding;
+import net.gallerytheater.client.theater.Limits;
 import net.gallerytheater.client.theater.MediaInfo;
 import net.gallerytheater.client.theater.TheaterAudio;
 import net.gallerytheater.client.theater.VideoDecoder;
@@ -37,6 +41,10 @@ public class LocalTests {
         Process p = new ProcessBuilder(a).redirectError(ProcessBuilder.Redirect.DISCARD).start();
         p.getOutputStream().close();
         return p;
+    }
+
+    static Process ff(List<String> args) throws IOException {
+        return ff(args.toArray(new String[0]));
     }
 
     public static void main(String[] args) throws Exception {
@@ -97,6 +105,8 @@ public class LocalTests {
         if (only.isEmpty() || only.equals("sort")) sorting();
         if (only.isEmpty() || only.equals("probe")) probe();
         if (only.isEmpty() || only.equals("exif")) exif();
+        if (only.isEmpty() || only.equals("shapes")) shapes();
+        if (only.isEmpty() || only.equals("limits")) limits();
         if (only.isEmpty() || only.equals("import")) importing();
         if (only.isEmpty() || only.equals("getffmpeg")) gettingFfmpeg();
         if (only.isEmpty() || only.equals("decode")) decoding();
@@ -221,6 +231,83 @@ public class LocalTests {
         check("fit keeps shape and colour", (int) f[1] == 100 && (int) f[2] == 75 && fp[0] == 0xFFFF0000 && fp[fp.length - 1] == 0xFFFF0000, f[1] + "x" + f[2]);
         Object[] same = Exif.fit(red, 400, 300, 1000);
         check("fit never enlarges", (int) same[1] == 400, same[1]);
+    }
+
+    // ------------------------------------------------------------ screen shapes and decode sizes
+    static MediaInfo info(int w, int h, double fps) {
+        return new MediaInfo(60, w, h, fps, true, true);
+    }
+
+    static String wh(int[] s) {
+        return s[0] + "x" + s[1];
+    }
+
+    static void shapes() {
+        float[] wide = ScreenShape.dims(4, ScreenShape.aspect(ScreenShape.AUTO, 16f / 9f));
+        float[] tall = ScreenShape.dims(4, ScreenShape.aspect(ScreenShape.AUTO, 9f / 16f));
+        check("a TV on Auto is wide for a wide video", Math.abs(wide[0] - 4) < 1e-4 && Math.abs(wide[1] - 2.25) < 1e-4, wide[0] + " x " + wide[1]);
+        check("a TV on Auto is tall for a tall video", Math.abs(tall[0] - 2.25) < 1e-4 && Math.abs(tall[1] - 4) < 1e-4, tall[0] + " x " + tall[1]);
+        float[] lockedWide = ScreenShape.dims(4, ScreenShape.aspect(ScreenShape.LOCK_WIDE, 9f / 16f));
+        float[] lockedTall = ScreenShape.dims(4, ScreenShape.aspect(ScreenShape.LOCK_TALL, 16f / 9f));
+        check("a TV locked wide stays wide", Math.abs(lockedWide[0] - 4) < 1e-4 && Math.abs(lockedWide[1] - 2.25) < 1e-4, lockedWide[0] + " x " + lockedWide[1]);
+        check("a TV locked tall stays tall", Math.abs(lockedTall[0] - 2.25) < 1e-4 && Math.abs(lockedTall[1] - 4) < 1e-4, lockedTall[0] + " x " + lockedTall[1]);
+        check("odd shapes are kept sensible", ScreenShape.clampAspect(0) == ScreenShape.WIDE && ScreenShape.clampAspect(Float.NaN) == ScreenShape.WIDE
+            && ScreenShape.clampAspect(100) == 2.5f && ScreenShape.clampAspect(0.01f) == 0.4f, "");
+        check("a square video gives a square TV", ScreenShape.dims(3, 1)[0] == 3 && ScreenShape.dims(3, 1)[1] == 3, "");
+        check("small TVs need few pixels", ScreenShape.tvPixels(1, 0) == 240 && ScreenShape.tvPixels(2, 0) == 240 && ScreenShape.tvPixels(4, 0) == 360
+            && ScreenShape.tvPixels(8, 0) == 480 && ScreenShape.tvPixels(20, 0) == 720 && ScreenShape.tvPixels(2, 480) == 480, "");
+        // decode sizes
+        check("TV, 1080p video, 2 blocks", wh(Decoding.size(info(1920, 1080, 30), true, 2, 0, 720)).equals("426x240"), wh(Decoding.size(info(1920, 1080, 30), true, 2, 0, 720)));
+        check("TV, phone video (tall), 2 blocks", wh(Decoding.size(info(1080, 1920, 30), true, 2, 0, 720)).equals("240x426"), wh(Decoding.size(info(1080, 1920, 30), true, 2, 0, 720)));
+        check("TV, 4K video, 12 blocks", wh(Decoding.size(info(3840, 2160, 60), true, 12, 0, 720)).equals("1280x720"), wh(Decoding.size(info(3840, 2160, 60), true, 12, 0, 720)));
+        check("TV picture setting wins over size", wh(Decoding.size(info(1920, 1080, 30), true, 2, 480, 720)).equals("852x480"), wh(Decoding.size(info(1920, 1080, 30), true, 2, 480, 720)));
+        check("theater, 1080p video at 720p", wh(Decoding.size(info(1920, 1080, 30), false, 24, 0, 720)).equals("1280x720"), wh(Decoding.size(info(1920, 1080, 30), false, 24, 0, 720)));
+        check("theater, phone video at 720p", wh(Decoding.size(info(1080, 1920, 30), false, 24, 0, 720)).equals("404x720"), wh(Decoding.size(info(1080, 1920, 30), false, 24, 0, 720)));
+        check("theater, 4K at 1080p", wh(Decoding.size(info(3840, 2160, 30), false, 24, 0, 1080)).equals("1920x1080"), wh(Decoding.size(info(3840, 2160, 30), false, 24, 0, 1080)));
+        check("never bigger than the video", wh(Decoding.size(info(320, 240, 30), false, 24, 0, 1080)).equals("320x240") && wh(Decoding.size(info(200, 300, 30), true, 30, 0, 720)).equals("200x300"),
+            wh(Decoding.size(info(320, 240, 30), false, 24, 0, 1080)) + " " + wh(Decoding.size(info(200, 300, 30), true, 30, 0, 720)));
+        check("a very wide video stays within 1920", wh(Decoding.size(info(7680, 1080, 30), false, 24, 0, 1080)).equals("1920x270"), wh(Decoding.size(info(7680, 1080, 30), false, 24, 0, 1080)));
+        check("TVs decode light", Decoding.threads(info(1920, 1080, 30), true) == 1 && Decoding.threads(info(3840, 2160, 30), true) == 2 && Decoding.threads(info(3840, 2160, 60), true) == 4
+            && Decoding.threads(info(1920, 1080, 30), false) == 0, "");
+        List<String> gpu = Decoding.videoArgs(Path.of("x.mp4"), 1.5, 426, 240, 24, 1, true, false);
+        check("GPU decoding and threads come before the file", gpu.indexOf("-hwaccel") >= 0 && gpu.indexOf("-hwaccel") < gpu.indexOf("-i") && gpu.indexOf("-threads") < gpu.indexOf("-i")
+            && gpu.get(gpu.indexOf("-ss") + 1).equals("1.500"), gpu);
+        check("Windows folder window: quotes are safe", WindowsFolderWindow.quote("O'Brien's").equals("O''Brien''s") && WindowsFolderWindow.quote("a\nb").equals("a b")
+            && WindowsFolderWindow.quote(null).isEmpty(), WindowsFolderWindow.quote("O'Brien's"));
+        String cmd = String.join(" ", WindowsFolderWindow.command("Choose it's folder", "C:\\Users\\Me\\It's here"));
+        check("Windows folder window: the command", cmd.contains("'Choose it''s folder'") && cmd.contains("'C:\\Users\\Me\\It''s here'") && cmd.startsWith("powershell.exe -NoProfile -STA -Command"), cmd);
+    }
+
+    // ------------------------------------------------------------ what keeps lots of screens light
+    static void limits() {
+        List<Limits.Candidate<String>> c = new ArrayList<>();
+        for (int i = 0; i < 10; i++) c.add(new Limits.Candidate<>("tv" + i, 5 + i * 4, false));
+        Collections.shuffle(c, new Random(3));
+        check("the nearest ones get the slots", Limits.nearest(c, 3, 3).equals(List.of("tv0", "tv1", "tv2")), Limits.nearest(c, 3, 3));
+        check("fewer than the limit: all of them", Limits.nearest(c.subList(0, 2), 5, 3).size() == 2, "");
+        // one that has a slot keeps it against a newcomer that's only a little nearer
+        List<Limits.Candidate<String>> edge = List.of(new Limits.Candidate<>("holder", 20, true), new Limits.Candidate<>("newcomer", 18, false), new Limits.Candidate<>("near", 5, false));
+        check("no swapping back and forth at the edge", Limits.nearest(edge, 2, 3).equals(List.of("near", "holder")), Limits.nearest(edge, 2, 3));
+        List<Limits.Candidate<String>> clear = List.of(new Limits.Candidate<>("holder", 20, true), new Limits.Candidate<>("newcomer", 12, false), new Limits.Candidate<>("near", 5, false));
+        check("a clearly nearer one takes the slot", Limits.nearest(clear, 2, 3).equals(List.of("near", "newcomer")), Limits.nearest(clear, 2, 3));
+        check("nothing to pick from", Limits.nearest(new ArrayList<Limits.Candidate<String>>(), 4, 3).isEmpty(), "");
+        // in view
+        double[] eye = {0, 0, 0}, look = {0, 0, 1};
+        check("in front of you: in view", Limits.inView(eye, look, new double[]{0, 0, 30}, 1), "");
+        check("behind you: not in view", !Limits.inView(eye, look, new double[]{0, 0, -30}, 1), "");
+        check("right beside you, even behind: in view", Limits.inView(eye, look, new double[]{0, 0, -3}, 1), "");
+        check("far to the side: not in view", !Limits.inView(eye, look, new double[]{30, 0, -3}, 1), "");
+        check("at the edge of your view: in view", Limits.inView(eye, look, new double[]{30, 0, 12}, 1), "");
+        check("a big one at your side: in view", Limits.inView(eye, look, new double[]{20, 0, -6}, 12), "");
+        // how near a screen plays
+        check("TVs play from where you can make them out", Limits.range(true, 1) == 24 && Limits.range(true, 4) == 48 && Limits.range(true, 32) == 96, Limits.range(true, 1) + " " + Limits.range(true, 4) + " " + Limits.range(true, 32));
+        check("the theater plays from far off", Limits.range(false, 24) == 112 && Limits.range(false, 96) == 272, Limits.range(false, 24) + " " + Limits.range(false, 96));
+        // a folder's order
+        List<String> names = List.of("a.mp4", "b.mp4", "c.mp4");
+        check("next and previous wrap round", Limits.neighbor(names, "c.mp4", 1).equals("a.mp4") && Limits.neighbor(names, "a.mp4", -1).equals("c.mp4") && Limits.neighbor(names, "a.mp4", 1).equals("b.mp4"), "");
+        check("a video that's gone: start of the folder", Limits.neighbor(names, "x.mp4", 1).equals("a.mp4") && Limits.neighbor(names, "", -1).equals("c.mp4"), "");
+        check("an empty folder: nothing", Limits.neighbor(List.of(), "a.mp4", 1).isEmpty(), "");
+        check("one video: itself again", Limits.neighbor(List.of("only.mp4"), "only.mp4", 1).equals("only.mp4"), "");
     }
 
     // ------------------------------------------------------------ getting the Windows ffmpeg
@@ -360,8 +447,7 @@ public class LocalTests {
         long t0 = System.nanoTime();
         double start = 3.0;
         java.util.function.DoubleSupplier clock = () -> start + (System.nanoTime() - t0) / 1e9 - 0.3; // (0.3 s to start up)
-        Process p = ff("-hide_banner", "-loglevel", "error", "-nostdin", "-ss", "3.000", "-i", MEDIA.resolve("flash.mkv").toString(), "-map", "0:v:0", "-an",
-            "-vf", "fps=30.000000,scale=320:180:flags=bilinear,setsar=1,format=rgba", "-f", "rawvideo", "-pix_fmt", "rgba", "pipe:1");
+        Process p = ff(Decoding.videoArgs(MEDIA.resolve("flash.mkv"), 3.0, 320, 180, 30, 0, false, false));
         VideoDecoder vd = new VideoDecoder(p, p.getInputStream(), 320, 180, 30, start, clock, false);
         List<double[]> shown = new ArrayList<>();
         long end = System.nanoTime() + 5_000_000_000L;
@@ -389,8 +475,7 @@ public class LocalTests {
         check("video pictures match their time (seek is exact)", wrong == 0 && flashes >= 6, "flash frames=" + flashes + " wrong=" + wrong + " of " + shown.size());
         check("video pictures are on time", worstLate < 0.06 && shown.size() > 100, "worst late " + String.format("%.3f", worstLate) + "s, shown " + shown.size() + " skipped " + vd.skipped);
         // one still picture (paused)
-        Process p2 = ff("-hide_banner", "-loglevel", "error", "-nostdin", "-ss", "5.000", "-i", MEDIA.resolve("flash.mkv").toString(), "-map", "0:v:0", "-an",
-            "-vf", "fps=30.000000,scale=320:180,setsar=1,format=rgba", "-f", "rawvideo", "-pix_fmt", "rgba", "-frames:v", "1", "pipe:1");
+        Process p2 = ff(Decoding.videoArgs(MEDIA.resolve("flash.mkv"), 5.0, 320, 180, 30, 0, false, true));
         VideoDecoder still = new VideoDecoder(p2, p2.getInputStream(), 320, 180, 30, 5.0, () -> 999, true);
         VideoDecoder.Frame sf = null;
         for (int i = 0; i < 300 && sf == null; i++) {
@@ -401,14 +486,35 @@ public class LocalTests {
         still.close();
         // falling far behind asks for a restart
         long t1 = System.nanoTime();
-        Process p3 = ff("-hide_banner", "-loglevel", "error", "-nostdin", "-ss", "0", "-i", MEDIA.resolve("a_bars.mp4").toString(), "-map", "0:v:0", "-an",
-            "-vf", "fps=30,scale=640:360,setsar=1,format=rgba", "-f", "rawvideo", "-pix_fmt", "rgba", "pipe:1");
+        Process p3 = ff(Decoding.videoArgs(MEDIA.resolve("a_bars.mp4"), 0, 640, 360, 30, 0, false, false));
         VideoDecoder late = new VideoDecoder(p3, p3.getInputStream(), 640, 360, 30, 0, () -> 8 + (System.nanoTime() - t1) / 1e9, false);
         for (int i = 0; i < 300 && !late.behind; i++) Thread.sleep(10);
         check("hopelessly late: asks to restart", late.behind, "skipped " + late.skipped);
         late.close();
         // closing kills ffmpeg
         check("closing stops ffmpeg", waitDead(p) && waitDead(p2) && waitDead(p3), "");
+        // a TV's light way of reading: one thread, small picture; and with "GPU decoding" on, a machine without one still plays
+        for (boolean gpu : new boolean[]{false, true}) {
+            MediaInfo info = MediaInfo.parse(probeText(MEDIA.resolve("rotated.mp4")));
+            int[] size = Decoding.size(info, true, 2, 0, 720);
+            long t2 = System.nanoTime();
+            Process p4 = ff(Decoding.videoArgs(MEDIA.resolve("rotated.mp4"), 0.5, size[0], size[1], Math.min(info.fps(), 24), Decoding.threads(info, true), gpu, false));
+            VideoDecoder tvd = new VideoDecoder(p4, p4.getInputStream(), size[0], size[1], 24, 0.5, () -> 0.5 + (System.nanoTime() - t2) / 1e9 - 0.4, false);
+            int got = 0;
+            long until = System.nanoTime() + 2_500_000_000L;
+            while (System.nanoTime() < until && !tvd.ended) {
+                VideoDecoder.Frame f = tvd.take();
+                if (f != null) {
+                    got++;
+                    tvd.recycle(f);
+                }
+                Thread.sleep(8);
+            }
+            tvd.close();
+            check("a TV reads a phone video upright and small" + (gpu ? " (GPU decoding on, no GPU here)" : ""), size[0] == 240 && size[1] == 426 && got >= 30,
+                size[0] + "x" + size[1] + ", " + got + " pictures in 2.5 s");
+            waitDead(p4);
+        }
     }
 
     static boolean waitDead(Process p) throws InterruptedException {
@@ -433,6 +539,85 @@ public class LocalTests {
         observeQueueMaths();
         audioLateJoin();
         audioStartsAhead();
+        audioHeldBack();
+        audioFadesIn();
+    }
+
+    /**
+     * The game holds the sound back for a while (its menu is open) while the video's clock runs on: when the sound goes
+     * on, what's already queued plays late, and then it jumps back in step.
+     */
+    static void audioHeldBack() throws Exception {
+        Path f = MEDIA.resolve("beeps.flac");
+        double startSec = 30.0;
+        sim = 0;
+        java.util.function.DoubleSupplier clock = () -> startSec + sim;
+        Process p = ff(Decoding.audioArgs(f, startSec));
+        TheaterAudio.Song song = new TheaterAudio.Song(startSec, p.getInputStream(), p, clock);
+        TheaterAudio.Tap tap = song.tap(0);
+        int n = RATE;
+        List<short[]> played = new ArrayList<>();
+        List<double[]> when = new ArrayList<>(); // {frames the card has played, wall time}
+        double cardPos = 0, tick = 0.05;
+        long given = 0;
+        for (int i = 0; i < 4; i++) given += feed(song, tap, n, played);
+        int buffersDone = 0;
+        while (sim < 24) {
+            sim += tick;
+            if (sim < 5 || sim >= 7.5) cardPos += tick * RATE; // held back from 5 s to 7.5 s
+            when.add(new double[]{cardPos, sim});
+            tap.observe((long) Math.min(cardPos, given - 1), clock.getAsDouble());
+            int done = (int) (cardPos / n);
+            while (buffersDone < done) {
+                buffersDone++;
+                given += feed(song, tap, n, played);
+            }
+        }
+        song.close();
+        short[] all = concat(played);
+        double worstLater = 0, worstStale = 0;
+        int later = 0;
+        for (int k = 1; k < all.length; k++) {
+            if (Math.abs(all[k]) > 3000 && Math.abs(all[k - 1]) < 3000 && quietBefore(all, k, 2400)) {
+                // when the card played frame k (between two ticks: by how far along it was)
+                double wall = -1;
+                for (int i = 1; i < when.size(); i++) {
+                    double[] w0 = when.get(i - 1), w1 = when.get(i);
+                    if (w1[0] >= k && w1[0] > w0[0]) {
+                        wall = w0[1] + (k - w0[0]) / (w1[0] - w0[0]) * (w1[1] - w0[1]);
+                        break;
+                    }
+                }
+                if (wall < 0) continue;
+                double videoAt = startSec + wall;
+                double err = Math.abs(videoAt - Math.round(videoAt));
+                if (wall > 14) {
+                    worstLater = Math.max(worstLater, err);
+                    later++;
+                } else if (wall > 8 && wall < 11) worstStale = Math.max(worstStale, err);
+            }
+        }
+        check("sound held back by the game jumps back in step", tap.jumps >= 1 && later >= 6 && worstLater < 0.03 && worstStale > 0.3,
+            String.format("jumps=%d; beeps after: %d, worst %.0f ms (while the old queue played: %.0f ms off)", tap.jumps, later, worstLater * 1000, worstStale * 1000));
+    }
+
+    /** A speaker that joins in the middle of a sound fades in over a few ms (no click). */
+    static void audioFadesIn() throws Exception {
+        sim = 0;
+        java.util.function.DoubleSupplier clock = () -> 2.0 + sim;
+        Process p = ff(Decoding.audioArgs(MEDIA.resolve("a_bars.mp4"), 2.0)); // (a steady tone)
+        TheaterAudio.Song song = new TheaterAudio.Song(2.0, p.getInputStream(), p, clock);
+        TheaterAudio.Tap tap = song.tap(0);
+        List<short[]> played = new ArrayList<>();
+        feed(song, tap, RATE, played);
+        short[] s = played.get(0);
+        long start = 0, steady = 0;
+        for (int i = 0; i < 48; i++) {
+            start += Math.abs(s[i]);
+            steady += Math.abs(s[4800 + i]);
+        }
+        check("a joining speaker fades in", steady > 48 * 500 && start < steady * 0.15, "first ms " + start / 48 + ", later " + steady / 48);
+        song.close();
     }
 
     static final int RATE = TheaterAudio.RATE;
@@ -449,9 +634,9 @@ public class LocalTests {
         double startSec = 4.0;
         sim = 0;
         java.util.function.DoubleSupplier clock = () -> startSec + sim; // the video's clock: starts at 4.0 s
-        Process p = ff("-hide_banner", "-loglevel", "error", "-nostdin", "-ss", String.valueOf(startSec), "-i", f.toString(), "-vn", "-ac", "2", "-ar", "48000", "-f", "s16le", "pipe:1");
+        Process p = ff(Decoding.audioArgs(f, startSec));
         TheaterAudio.Song song = new TheaterAudio.Song(startSec, p.getInputStream(), p, clock);
-        TheaterAudio.Tap tap = song.tap(0, 1f);
+        TheaterAudio.Tap tap = song.tap(0);
         // the game's sound card: plays out buffers in order at (1 + drift) x real speed
         int n = RATE; // one second per buffer (the game asks for that much)
         List<short[]> played = new ArrayList<>();
@@ -541,9 +726,9 @@ public class LocalTests {
     static void observeQueueMaths() throws Exception {
         sim = 0;
         java.util.function.DoubleSupplier clock = () -> 20.0 + sim;
-        Process p = ff("-hide_banner", "-loglevel", "error", "-nostdin", "-ss", "20", "-i", MEDIA.resolve("beeps.flac").toString(), "-vn", "-ac", "2", "-ar", "48000", "-f", "s16le", "pipe:1");
+        Process p = ff(Decoding.audioArgs(MEDIA.resolve("beeps.flac"), 20));
         TheaterAudio.Song song = new TheaterAudio.Song(20.0, p.getInputStream(), p, clock);
-        TheaterAudio.Tap a = song.tap(0, 1f);
+        TheaterAudio.Tap a = song.tap(0);
         List<short[]> pa = new ArrayList<>();
         for (int i = 0; i < 4; i++) feed(song, a, RATE, pa);
         Thread.sleep(40);
@@ -563,13 +748,13 @@ public class LocalTests {
         Path f = MEDIA.resolve("beeps.flac");
         sim = 0;
         java.util.function.DoubleSupplier clock = () -> 10.0 + sim;
-        Process p = ff("-hide_banner", "-loglevel", "error", "-nostdin", "-ss", "10", "-i", f.toString(), "-vn", "-ac", "2", "-ar", "48000", "-f", "s16le", "pipe:1");
+        Process p = ff(Decoding.audioArgs(f, 10));
         TheaterAudio.Song song = new TheaterAudio.Song(10.0, p.getInputStream(), p, clock);
-        TheaterAudio.Tap a = song.tap(0, 1f);
+        TheaterAudio.Tap a = song.tap(0);
         List<short[]> pa = new ArrayList<>();
         for (int i = 0; i < 4; i++) feed(song, a, RATE, pa);
         sim = 2.5;
-        TheaterAudio.Tap b = song.tap(1, 1f);
+        TheaterAudio.Tap b = song.tap(1);
         List<short[]> pb = new ArrayList<>();
         feed(song, b, RATE, pb);
         short[] s = pb.get(0);
@@ -585,9 +770,9 @@ public class LocalTests {
         Path f = MEDIA.resolve("beeps.flac");
         sim = 0;
         java.util.function.DoubleSupplier clock = () -> 4.8 + sim;
-        Process p = ff("-hide_banner", "-loglevel", "error", "-nostdin", "-ss", "5", "-i", f.toString(), "-vn", "-ac", "2", "-ar", "48000", "-f", "s16le", "pipe:1");
+        Process p = ff(Decoding.audioArgs(f, 5));
         TheaterAudio.Song song = new TheaterAudio.Song(5.0, p.getInputStream(), p, clock);
-        TheaterAudio.Tap a = song.tap(0, 1f);
+        TheaterAudio.Tap a = song.tap(0);
         List<short[]> pa = new ArrayList<>();
         feed(song, a, RATE, pa);
         short[] s = pa.get(0);

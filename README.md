@@ -6,8 +6,11 @@ A Fabric mod for Minecraft 26.3.
   from your file manager onto the game window to add them; the gallery screen handles thousands of them.
 - A **Theater Screen** (4 to 96 blocks wide) that plays the videos in a folder you choose, with previous / back 10 s /
   pause / forward 10 s / next, a seek bar, volume, and next / repeat / stop at the end.
-- **Speakers**: as many as you like, each playing the screen's sound from where it stands, in sync with the picture
-  (left, right or both channels).
+- **Speakers** for the theater: as many as you like, each playing its sound from where it stands, in sync with the
+  picture (left, right or both channels).
+- **TVs**: small screens, each with its own folder of videos and built-in sound. Lots of them can play at once: they
+  decode small, only the nearest ones in view decode at all, and only the nearest few make sound. A TV takes the shape
+  of its video (wide or tall).
 - A **Theater Remote**.
 
 Videos are read by [ffmpeg](https://ffmpeg.org), which runs as its own program next to the game. The mod looks for

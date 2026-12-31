@@ -34,7 +34,8 @@ import java.util.Locale;
  */
 @Environment(EnvType.CLIENT)
 public class GalleryScreen extends Screen {
-    private static final int CELL_W = 104, CELL_H = 58, LABEL = 11, GAP = 6, TOP = 50;
+    /** Small cells, so a screenful shows a lot of pictures (the name of the one under the mouse is at the bottom). */
+    private static final int CELL_W = 60, CELL_H = 40, LABEL = 0, GAP = 3, TOP = 50;
     private final BlockPos frame;
     private EditBox search;
     private String query = "";
@@ -84,7 +85,7 @@ public class GalleryScreen extends Screen {
         addRenderableWidget(Button.builder(Component.literal("Open folder"), b -> Folders.open(Folders.gallery()))
             .tooltip(Tooltip.create(Component.literal("Your gallery folder: " + Folders.gallery() + "\nPut pictures here, or drop them onto this window")))
             .bounds(right - 210, 6, 80, 18).build());
-        search = new EditBox(font, 10, 28, 190, 16, Component.literal("Search"));
+        search = new EditBox(font, 10, 28, 130, 16, Component.literal("Search"));
         search.setMaxLength(100);
         search.setHint(Component.literal("Search pictures…"));
         search.setValue(query);
@@ -97,15 +98,20 @@ public class GalleryScreen extends Screen {
             Config.get().sortNewest = !Config.get().sortNewest;
             Config.get().save();
             b.setMessage(Component.literal(Config.get().sortNewest ? "Newest first" : "By name"));
-        }).bounds(204, 27, 80, 18).build());
-        // bottom: size, frame, slideshow
-        int by = height - 26;
-        addRenderableWidget(new SizeSlider(10, by, 150));
+        }).bounds(144, 27, 80, 18).build());
+        // bottom: size, frame, slideshow (and "empty" for a frame), sized to fit the game's narrowest screens
+        int by = height - 24;
+        int emptyW = frame != null ? 76 : 0, styleW = 96, slideW = 104;
+        int sizeW = Math.clamp(width - 20 - styleW - slideW - emptyW - (frame != null ? 12 : 8), 80, 150);
+        int bx = 10;
+        addRenderableWidget(new SizeSlider(bx, by, sizeW));
+        bx += sizeW + 4;
         styleButton = addRenderableWidget(Button.builder(Component.literal("Frame: " + PictureFrameBlockEntity.STYLES[style]), b -> {
             style = (style + 1) % PictureFrameBlockEntity.STYLES.length;
             b.setMessage(Component.literal("Frame: " + PictureFrameBlockEntity.STYLES[style]));
             changed();
-        }).bounds(166, by, 104, 20).build());
+        }).bounds(bx, by, styleW, 20).build());
+        bx += styleW + 4;
         slideButton = addRenderableWidget(Button.builder(Component.literal(slideLabel()), b -> {
             int i = 0;
             for (int k = 0; k < PictureFrameBlockEntity.SLIDES.length; k++) if (PictureFrameBlockEntity.SLIDES[k] == slide) i = k;
@@ -113,11 +119,12 @@ public class GalleryScreen extends Screen {
             b.setMessage(Component.literal(slideLabel()));
             changed();
         }).tooltip(Tooltip.create(Component.literal("Slideshow: the frame goes through the pictures in the same folder as this one")))
-            .bounds(274, by, 112, 20).build());
+            .bounds(bx, by, slideW, 20).build());
+        bx += slideW + 4;
         if (frame != null) addRenderableWidget(Button.builder(Component.literal("Empty frame"), b -> {
             selected = "";
             changed();
-        }).bounds(390, by, 84, 20).build());
+        }).bounds(bx, by, emptyW, 20).build());
         layoutGrid();
         setFocused(search);
     }
@@ -129,7 +136,7 @@ public class GalleryScreen extends Screen {
     private void layoutGrid() {
         cols = Math.max(1, (width - 20 + GAP) / (CELL_W + GAP));
         gridLeft = (width - (cols * (CELL_W + GAP) - GAP)) / 2;
-        gridBottom = height - 34;
+        gridBottom = height - 46;
         rowsVisible = Math.max(1, (gridBottom - TOP + GAP) / (CELL_H + LABEL + GAP));
     }
 
@@ -187,6 +194,10 @@ public class GalleryScreen extends Screen {
     /** Tests: scroll to this row; the frame this screen fills (null: the next frame you place); pictures shown. */
     public void scrollForTest(int row) {
         scroll = Math.clamp(row, 0, maxScroll());
+    }
+
+    public int scrollRowForTest() {
+        return scroll;
     }
 
     public int maxScrollForTest() {
@@ -248,6 +259,21 @@ public class GalleryScreen extends Screen {
         return super.mouseDragged(event, dx, dy);
     }
 
+    @Override
+    public boolean mouseReleased(MouseButtonEvent event) {
+        if (draggingBar) {
+            draggingBar = false;
+            return true;
+        }
+        return super.mouseReleased(event);
+    }
+
+    /** Pictures (and videos) dropped on the window are added to your folders. */
+    @Override
+    public void onFilesDrop(List<java.nio.file.Path> paths) {
+        DropImport.importFiles(paths);
+    }
+
     private void dragBar(double my) {
         double t = (my - TOP) / Math.max(1.0, gridBottom - TOP);
         scroll = (int) Math.round(Math.clamp(t, 0, 1) * maxScroll());
@@ -289,7 +315,6 @@ public class GalleryScreen extends Screen {
     public void tick() {
         super.tick();
         if (frame != null && frameEntity() == null) onClose(); // (the frame was broken)
-        if (draggingBar && minecraft != null && org.lwjgl.glfw.GLFW.glfwGetMouseButton(minecraft.getWindow().handle(), 0) != org.lwjgl.glfw.GLFW.GLFW_PRESS) draggingBar = false;
     }
 
     // ---------------------------------------------------------------- drawing
@@ -298,7 +323,7 @@ public class GalleryScreen extends Screen {
     public void extractBackground(GuiGraphicsExtractor g, int mouseX, int mouseY, float a) {
         g.fill(0, 0, width, height, Ui.BACKDROP);
         g.fill(0, 0, width, 48, 0xF0141519);
-        g.fill(0, height - 32, width, height, 0xF0141519);
+        g.fill(0, height - 42, width, height, 0xF0141519);
     }
 
     @Override
@@ -307,15 +332,14 @@ public class GalleryScreen extends Screen {
         shown = entries();
         scroll = Math.clamp(scroll, 0, maxScroll());
         super.extractRenderState(g, mouseX, mouseY, partialTick);
-        String title = frame != null ? "Choose a picture for this frame" : "Gallery";
+        String title = frame != null ? "Pick a picture" : "Gallery";
         g.text(font, title, 10, 11, Ui.TEXT, true);
         String count = !Images.listed(Folders.gallery()) ? "reading…" : shown.size() == total ? Ui.count(total, "picture", "pictures")
             : shown.size() + " of " + Ui.count(total, "picture", "pictures");
         g.text(font, count, 14 + font.width(title), 11, Ui.MUTED, false);
-        // drop status / hint
-        String drop = DropImport.busy || System.currentTimeMillis() - DropImport.statusAt < 6000 ? DropImport.status : "Drag pictures or videos from your computer onto this window to add them";
-        int dropColor = DropImport.busy ? Ui.WARN : System.currentTimeMillis() - DropImport.statusAt < 6000 ? Ui.GOOD : Ui.MUTED;
-        g.text(font, Ui.fit(font, drop, width - 300), 292, 32, dropColor, false);
+        // what a drop is doing / did
+        boolean recentDrop = DropImport.busy || System.currentTimeMillis() - DropImport.statusAt < 6000;
+        if (recentDrop) g.text(font, Ui.fit(font, DropImport.status, width - 240), 230, 32, DropImport.busy ? Ui.WARN : Ui.GOOD, false);
         // the grid
         int hover = cellAt(mouseX, mouseY);
         int start = scroll * cols;
@@ -339,20 +363,21 @@ public class GalleryScreen extends Screen {
                     int px = x + (CELL_W - w) / 2, py = y + (CELL_H - h) / 2;
                     g.blit(p.id, px, py, px + w, py + h, 0f, 1f, 0f, 1f);
                 } else if (p.state == Images.State.FAILED && p.width != -1) {
-                    g.centeredText(font, "can't open", x + CELL_W / 2, y + CELL_H / 2 - 4, Ui.BAD);
+                    g.centeredText(font, "?", x + CELL_W / 2, y + CELL_H / 2 - 4, Ui.BAD);
                 } else {
                     // loading: a soft pulse
                     int a = (int) (40 + 30 * Math.sin(System.currentTimeMillis() / 250.0 + i));
                     g.fill(x + 2, y + 2, x + CELL_W - 2, y + CELL_H - 2, a << 24 | 0x5A6270);
                 }
-                if (sel) g.outline(x - 2, y - 2, CELL_W + 4, CELL_H + 4, Ui.ACCENT);
-                String label = Folders.title(e.name());
-                g.text(font, Ui.fit(font, label, CELL_W), x, y + CELL_H + 2, sel ? Ui.ACCENT : Ui.MUTED, false);
+                if (sel) g.outline(x - 1, y - 1, CELL_W + 2, CELL_H + 2, Ui.ACCENT);
             }
         }
         if (shown.isEmpty() && Images.listed(Folders.gallery())) {
-            String msg = total == 0 ? "No pictures yet. Drag some onto this window, or put them in your gallery folder (Open folder)." : "No pictures match \"" + query + "\"";
-            g.centeredText(font, msg, width / 2, TOP + 40, Ui.MUTED);
+            if (total == 0) {
+                g.centeredText(font, "No pictures yet.", width / 2, TOP + 30, Ui.TEXT);
+                g.centeredText(font, "Drag some from your computer onto this window,", width / 2, TOP + 46, Ui.MUTED);
+                g.centeredText(font, "or put them in your gallery folder (Open folder).", width / 2, TOP + 58, Ui.MUTED);
+            } else g.centeredText(font, Ui.fit(font, "No pictures match \"" + query + "\"", width - 20), width / 2, TOP + 40, Ui.MUTED);
         }
         // scrollbar
         if (maxScroll() > 0) {
@@ -364,10 +389,9 @@ public class GalleryScreen extends Screen {
         }
         // the full name of the picture under the mouse, and what's chosen
         String foot = hover >= 0 && hover < shown.size() ? shown.get(hover).name()
-            : selected.isEmpty() ? (frame != null ? "Click a picture to put it in the frame" : "Click a picture, then place a Picture Frame to hang it")
-            : (frame != null ? "In the frame: " : "Next frame you place shows: ") + selected;
-        int fx = frame != null ? 482 : 394;
-        g.text(font, Ui.fit(font, foot, width - fx - 10), fx, height - 20, Ui.MUTED, false);
+            : !selected.isEmpty() ? (frame != null ? "In the frame: " : "The next frame you place shows: ") + selected
+            : (frame != null ? "Click a picture to put it in the frame." : "Click a picture, then place a Picture Frame.") + " Drag pictures onto this window to add more.";
+        g.text(font, Ui.fit(font, foot, width - 20), 10, height - 38, Ui.MUTED, false);
     }
 
     @Override
@@ -384,7 +408,7 @@ public class GalleryScreen extends Screen {
 
         @Override
         protected void updateMessage() {
-            setMessage(Component.literal("Size: " + size + (size == 1 ? " block wide" : " blocks wide")));
+            setMessage(Component.literal("Size: " + size + (size == 1 ? " block" : " blocks")));
         }
 
         @Override

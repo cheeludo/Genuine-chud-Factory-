@@ -19,7 +19,8 @@ public final class VideoDecoder {
     private final DoubleSupplier clock;
     private final Process process;
     private final Thread thread;
-    private final boolean single;
+    /** Just one picture (a paused video, or a still for a screen that isn't playing for you). */
+    public final boolean single;
     private volatile boolean closed;
     private final ConcurrentLinkedQueue<Frame> free = new ConcurrentLinkedQueue<>();
     private final AtomicReference<Frame> ready = new AtomicReference<>();

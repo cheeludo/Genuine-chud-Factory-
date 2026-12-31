@@ -3,6 +3,7 @@ package net.gallerytheater;
 import net.gallerytheater.block.PictureFrameBlockEntity;
 import net.gallerytheater.block.SpeakerBlockEntity;
 import net.gallerytheater.block.TheaterScreenBlockEntity;
+import net.gallerytheater.block.VideoScreenBlockEntity;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.InteractionHand;
@@ -46,10 +47,20 @@ public final class Tracked {
         return out;
     }
 
+    /** The nearest Theater Screen (the one kind Speakers play for). */
     public static TheaterScreenBlockEntity nearestScreen(Level level, Vec3 at, double range) {
-        TheaterScreenBlockEntity best = null;
+        return nearest(level, at, range, TheaterScreenBlockEntity.class);
+    }
+
+    /** The nearest Theater Screen or TV. */
+    public static VideoScreenBlockEntity nearestVideoScreen(Level level, Vec3 at, double range) {
+        return nearest(level, at, range, VideoScreenBlockEntity.class);
+    }
+
+    private static <T extends VideoScreenBlockEntity> T nearest(Level level, Vec3 at, double range, Class<T> type) {
+        T best = null;
         double bd = range * range;
-        for (TheaterScreenBlockEntity s : all(level, TheaterScreenBlockEntity.class)) {
+        for (T s : all(level, type)) {
             double d = s.screenCenter().distanceToSqr(at);
             double d2 = Vec3.atCenterOf(s.getBlockPos()).distanceToSqr(at);
             d = Math.min(d, d2);
@@ -94,7 +105,7 @@ public final class Tracked {
         var held = player.getMainHandItem();
         if (!held.isEmpty() && !held.is(ModContent.REMOTE)) return InteractionResult.PASS;
         Vec3 p = hit.getLocation();
-        if (level.getBlockEntity(hit.getBlockPos()) instanceof PictureFrameBlockEntity || level.getBlockEntity(hit.getBlockPos()) instanceof TheaterScreenBlockEntity)
+        if (level.getBlockEntity(hit.getBlockPos()) instanceof PictureFrameBlockEntity || level.getBlockEntity(hit.getBlockPos()) instanceof VideoScreenBlockEntity)
             return InteractionResult.PASS; // the block's own click
         for (BlockEntity be : of(level)) {
             if (be.getLevel() != level || be.isRemoved()) continue;
@@ -103,7 +114,7 @@ public final class Tracked {
                 if (level.isClientSide()) openFrame.accept(f.getBlockPos());
                 return InteractionResult.SUCCESS;
             }
-            if (be instanceof TheaterScreenBlockEntity s && s.rect().contains(p)) {
+            if (be instanceof VideoScreenBlockEntity s && s.rect().contains(p)) {
                 if (level.isClientSide()) openScreen.accept(s.getBlockPos());
                 return InteractionResult.SUCCESS;
             }
