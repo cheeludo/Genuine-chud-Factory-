@@ -271,6 +271,21 @@ public class GalleryTheaterTests implements FabricClientGameTest {
         return img;
     }
 
+    /**
+     * How long 100 ticks of the game take (5 s when it keeps up): the fastest of three goes, so a moment when the test
+     * machine itself stalls (it does, now and then, with nothing of the mod in sight) doesn't count against the mod,
+     * while anything the mod makes slow shows in all three.
+     */
+    private double fastest100Ticks(ClientGameTestContext ctx) {
+        double best = Double.MAX_VALUE;
+        for (int go = 0; go < 3; go++) {
+            long t = System.nanoTime();
+            ctx.waitTicks(100);
+            best = Math.min(best, (System.nanoTime() - t) / 1e9);
+        }
+        return best;
+    }
+
     /** Puts an item in your hand (null: nothing). */
     private void hold(ClientGameTestContext ctx, Item item) {
         server(s -> player(s).setItemInHand(InteractionHand.MAIN_HAND, item == null ? ItemStack.EMPTY : new ItemStack(item)));
@@ -712,9 +727,7 @@ public class GalleryTheaterTests implements FabricClientGameTest {
         // (how fast the game runs here with the bare wall in view: the test machine draws slowly whatever it draws)
         stand(ctx, 0, base + 9, -6, 180, 0);
         ctx.waitTicks(40);
-        long tb = System.nanoTime();
-        ctx.waitTicks(100);
-        double bareSecs = (System.nanoTime() - tb) / 1e9;
+        double bareSecs = fastest100Ticks(ctx);
         server(s -> {
             ServerLevel l = s.overworld();
             for (int i = 0; i < n; i++) {
@@ -733,11 +746,9 @@ public class GalleryTheaterTests implements FabricClientGameTest {
         long ready = ctx.computeOnClient(mc -> FrameRenderer.SHOWING.keySet().stream().filter(p -> p.getZ() == -39).count());
         check("many_frames_all_show", n >= 200 && ready >= n && waited < 1200, ready + " of " + n + " in " + String.format(Locale.ROOT, "%.1f", secs) + " s");
         // the game keeps running smoothly: 100 ticks take about 5 seconds
-        long t1 = System.nanoTime();
-        ctx.waitTicks(100);
-        double tickSecs = (System.nanoTime() - t1) / 1e9;
+        double tickSecs = fastest100Ticks(ctx);
         long bytes = ctx.computeOnClient(mc -> Images.frameBytes());
-        check("many_frames_smooth", tickSecs < Math.max(6.0, bareSecs * 1.4 + 0.5), String.format(Locale.ROOT, "100 ticks in %.2f s with %d framed pictures in view (%.2f s with the bare wall); pictures use %d MB",
+        check("many_frames_smooth", tickSecs < Math.max(5.6, bareSecs * 1.25 + 0.3), String.format(Locale.ROOT, "100 ticks in %.2f s with %d framed pictures in view (%.2f s with the bare wall); pictures use %d MB",
             tickSecs, n, bareSecs, bytes >> 20));
         if (img != null) check("many_frames_picture", Checks.variety(img, 0, 0, img.getWidth(), img.getHeight()) > 60, "colours=" + Checks.variety(img, 0, 0, img.getWidth(), img.getHeight()));
     }
@@ -1420,10 +1431,8 @@ public class GalleryTheaterTests implements FabricClientGameTest {
         check("tv_folder_with_subfolder", sp.getServer().computeOnServer(s -> serverTv(s, 7).video.equals("Album/clip.mp4")) && tvPlayback(ctx, 7).uploads > 5,
             sp.getServer().computeOnServer(s -> serverTv(s, 7).video));
         // the game stays smooth with all of them playing
-        long t1 = System.nanoTime();
-        ctx.waitTicks(100);
-        double tickSecs = (System.nanoTime() - t1) / 1e9;
-        check("tvs_game_stays_smooth", tickSecs < 6.5, String.format(Locale.ROOT, "100 ticks in %.2f s with %d TVs playing", tickSecs, Media.TV_COUNT));
+        double tickSecs = fastest100Ticks(ctx);
+        check("tvs_game_stays_smooth", tickSecs < 6.0, String.format(Locale.ROOT, "100 ticks in %.2f s with %d TVs playing", tickSecs, Media.TV_COUNT));
     }
 
     /** How lots of TVs are kept light: a limit on how many decode, none you aren't looking at, few sounds, little processor. */
