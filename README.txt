@@ -13,7 +13,7 @@ WHAT'S IN IT
   Place as many as you like; they all play at the same time, round and round through their folders.
   A TV takes the shape of its video: wide for wide videos, tall for phone videos.
 - Theater Remote: right-click anywhere to get the controls of the nearest screen or TV.
-They are in the creative menu (Functional Blocks) and can be crafted.
+They are in the creative menu (Functional Blocks; the Remote is under Tools) and can be crafted.
 
 THE FOLDERS
 - Pictures: Pictures\Minecraft Gallery        (change it in Settings)
@@ -22,7 +22,9 @@ THE FOLDERS
   Explorer onto the game window while the TV's controls are open.
 EASIEST WAY TO ADD THINGS: drag pictures or videos from Explorer onto the Minecraft window.
 Pictures go to the gallery, videos go to the theater's folder (or the TV's, if its controls are
-open). A dropped folder becomes an album.
+open). A dropped folder becomes an album. (They're copied into those folders.)
+ALREADY HAVE A FOLDER FULL OF PICTURES OR VIDEOS? In Settings, choose it as the gallery folder or
+the theater's folder (or drag the folder onto its box there). Nothing is copied or moved.
 
 KEYS (change them in Options > Controls > Key Binds > Gallery & Theater)
 - U: open the gallery (click a picture, then place a Picture Frame to hang it)
