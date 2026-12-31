@@ -493,16 +493,26 @@ public class LocalTests {
         late.close();
         // closing kills ffmpeg
         check("closing stops ffmpeg", waitDead(p) && waitDead(p2) && waitDead(p3), "");
-        // a TV's light way of reading: one thread, small picture; and with "GPU decoding" on, a machine without one still plays
+        // a TV's light way of reading: one thread, small picture, and it starts quickly; with "GPU decoding" on, a machine
+        // without one still plays (ffmpeg looks for a graphics card first, which can take a moment: the start may be
+        // slower, never broken)
         for (boolean gpu : new boolean[]{false, true}) {
             MediaInfo info = MediaInfo.parse(probeText(MEDIA.resolve("rotated.mp4")));
             int[] size = Decoding.size(info, true, 2, 0, 720);
+            double fps = Math.min(info.fps(), 24);
             long t2 = System.nanoTime();
-            Process p4 = ff(Decoding.videoArgs(MEDIA.resolve("rotated.mp4"), 0.5, size[0], size[1], Math.min(info.fps(), 24), Decoding.threads(info, true), gpu, false));
-            VideoDecoder tvd = new VideoDecoder(p4, p4.getInputStream(), size[0], size[1], 24, 0.5, () -> 0.5 + (System.nanoTime() - t2) / 1e9 - 0.4, false);
+            // (the video's clock stands still until the first picture has come, as a start asked for early enough would have it)
+            long[] firstAt = {0};
+            java.util.function.DoubleSupplier tvClock = () -> firstAt[0] == 0 ? 0.5 : 0.5 + (System.nanoTime() - firstAt[0]) / 1e9;
+            Process p4 = ff(Decoding.videoArgs(MEDIA.resolve("rotated.mp4"), 0.5, size[0], size[1], fps, Decoding.threads(info, true), gpu, false));
+            VideoDecoder tvd = new VideoDecoder(p4, p4.getInputStream(), size[0], size[1], fps, 0.5, tvClock, false, t2);
             int got = 0;
-            long until = System.nanoTime() + 2_500_000_000L;
+            long until = System.nanoTime() + 12_000_000_000L;
             while (System.nanoTime() < until && !tvd.ended) {
+                if (firstAt[0] == 0 && tvd.firstFrameNanos != 0) {
+                    firstAt[0] = System.nanoTime();
+                    until = firstAt[0] + 2_000_000_000L;
+                }
                 VideoDecoder.Frame f = tvd.take();
                 if (f != null) {
                     got++;
@@ -510,10 +520,86 @@ public class LocalTests {
                 }
                 Thread.sleep(8);
             }
+            double took = tvd.startTook();
             tvd.close();
-            check("a TV reads a phone video upright and small" + (gpu ? " (GPU decoding on, no GPU here)" : ""), size[0] == 240 && size[1] == 426 && got >= 30,
-                size[0] + "x" + size[1] + ", " + got + " pictures in 2.5 s");
+            // 2 s at the video's rate (24 a second), give or take the first and last moments
+            check("a TV reads a phone video upright and small" + (gpu ? " (GPU decoding on, no GPU here)" : ""),
+                size[0] == 240 && size[1] == 426 && Decoding.threads(info, true) == 1 && got >= 40 && got <= 50 && took > 0 && took < (gpu ? 10 : 1.5),
+                size[0] + "x" + size[1] + ", " + got + " pictures in 2 s, the first after " + String.format(Locale.ROOT, "%.2f", took) + " s");
             waitDead(p4);
+        }
+        // how far ahead a start is asked for: what the last one took, and a little more
+        check("a start is asked for a little ahead", Decoding.lead(-1) == 0.2 && Decoding.lead(0) == 0.2 && Decoding.lead(0.05) == 0.2 && Math.abs(Decoding.lead(0.4) - 0.6) < 1e-9
+            && Math.abs(Decoding.lead(3.3) - 4.225) < 1e-9 && Decoding.lead(60) == 8 && Decoding.lead(Double.NaN) == 0.2, Decoding.lead(0.4) + " " + Decoding.lead(3.3) + " " + Decoding.lead(60));
+        // ... and it's enough: a computer that takes 3.3 s to start is late by more than a restart's limit the first time
+        // (0.2 s ahead), and in time the second time
+        check("a slow start is in time the second time", 3.3 - Decoding.lead(-1) > VideoDecoder.BEHIND && Decoding.lead(3.3) > 3.3 + 0.5, Decoding.lead(3.3));
+        // ffmpeg starting late but reading fast: the late pictures are skipped (not shown one after another), then it's on time
+        {
+            long t3 = System.nanoTime();
+            java.util.function.DoubleSupplier ahead = () -> 1.0 + (System.nanoTime() - t3) / 1e9 + 1.2; // (the clock is 1.2 s ahead of the first picture)
+            Process p5 = ff(Decoding.videoArgs(MEDIA.resolve("a_bars.mp4"), 1.0, 320, 180, 30, 0, false, false));
+            VideoDecoder cu = new VideoDecoder(p5, p5.getInputStream(), 320, 180, 30, 1.0, ahead, false);
+            int shownLate = 0, shownOnTime = 0;
+            double worst = 0;
+            long until = System.nanoTime() + 4_000_000_000L;
+            while (System.nanoTime() < until && !cu.ended) {
+                VideoDecoder.Frame f = cu.take();
+                if (f != null) {
+                    double lateBy = ahead.getAsDouble() - f.time;
+                    if (lateBy > 0.1) shownLate++; else shownOnTime++;
+                    worst = Math.max(worst, lateBy);
+                    cu.recycle(f);
+                }
+                Thread.sleep(8);
+            }
+            cu.close();
+            check("a late start catches up: late pictures skipped, then on time", cu.skipped >= 25 && shownLate <= 2 && shownOnTime > 40 && !cu.behind,
+                "skipped " + cu.skipped + ", shown late " + shownLate + ", on time " + shownOnTime + String.format(Locale.ROOT, ", worst %.2f s", worst));
+            waitDead(p5);
+        }
+        // a computer too slow for a video (its pictures come at half the speed): they're shown late, not dropped, and
+        // when it's far behind it asks to start again at the clock
+        {
+            int w = 64, h = 36;
+            java.io.PipedOutputStream feed = new java.io.PipedOutputStream();
+            java.io.PipedInputStream slowIn = new java.io.PipedInputStream(feed, w * h * 4 * 4);
+            Thread feeder = new Thread(() -> {
+                byte[] frame = new byte[w * h * 4];
+                try {
+                    for (int k = 0; k < 400; k++) {
+                        feed.write(frame);
+                        feed.flush();
+                        Thread.sleep(83); // 12 a second, for a 24 a second video
+                    }
+                } catch (Exception ignored) {
+                }
+            }, "slow-ffmpeg");
+            feeder.setDaemon(true);
+            long t4 = System.nanoTime();
+            java.util.function.DoubleSupplier c4 = () -> (System.nanoTime() - t4) / 1e9;
+            feeder.start();
+            VideoDecoder slowDec = new VideoDecoder(null, slowIn, w, h, 24, 0, c4, false);
+            int shownIn3s = 0;
+            double behindAfter = -1;
+            long until = System.nanoTime() + 9_000_000_000L;
+            while (System.nanoTime() < until) {
+                VideoDecoder.Frame f = slowDec.take();
+                if (f != null) {
+                    if (c4.getAsDouble() < 3) shownIn3s++;
+                    slowDec.recycle(f);
+                }
+                if (slowDec.behind) {
+                    behindAfter = c4.getAsDouble();
+                    break;
+                }
+                Thread.sleep(8);
+            }
+            slowDec.close();
+            feeder.interrupt();
+            // (12 a second for 3 s; half as fast as the clock, it's 2.5 s behind after 5 s)
+            check("too slow for a video: pictures shown late, not dropped", shownIn3s >= 28 && shownIn3s <= 38 && slowDec.late >= 25, "shown in 3 s: " + shownIn3s + ", late: " + slowDec.late + ", skipped: " + slowDec.skipped);
+            check("too slow for a video: starts again when far behind", behindAfter > 4.2 && behindAfter < 6.5, String.format(Locale.ROOT, "asked after %.1f s", behindAfter));
         }
     }
 

@@ -64,6 +64,8 @@ jobs:
           ls -la extra-mods
           echo "GT_MODS=${{ inputs.mods }}" >> "$GITHUB_ENV"
       - name: build and the logic tests
+        env:
+          GT_NET: '1' # (the logic tests also do the real "Get video player" download)
         run: |
           chmod +x ./gradlew
           # (the plugin download sometimes fails the first time)
@@ -73,7 +75,7 @@ jobs:
           echo "---- compile errors and warnings"
           grep -nE "error:|warning: \[|FAILED|BUILD|What went wrong" build.log | cut -c1-300 | head -400 || true
           echo "---- logic tests"
-          grep -E "^(PASS|FAIL) |passed, .* failed|LogicTest" build.log | cut -c1-300 | head -120 || true
+          grep -E "(PASS|FAIL|SKIP) |passed, .* failed|LogicTest" build.log | cut -c1-300 | head -200 || true
           ls -la build/libs 2>/dev/null || true
           echo "BUILD_RC=$rc" >> "$GITHUB_ENV"
       - name: OpenGL on the test display

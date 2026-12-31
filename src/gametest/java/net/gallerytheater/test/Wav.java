@@ -84,6 +84,35 @@ final class Wav {
         return (b[1] - a[1]) / ((b[0] - a[0]) / 1e9);
     }
 
+    /**
+     * The beeps between two frames of the recording (a beep: loud after half a second of quiet): for each, when it began
+     * (System.nanoTime) and how strong it was on the left and on the right.
+     */
+    List<double[]> beeps(long from, long to) throws Exception {
+        short[][] s = read(from, to);
+        List<double[]> beeps = new ArrayList<>();
+        int quiet = rate; // (a beep right at the start counts)
+        for (int k = 0; k < s[0].length; k++) {
+            int a = Math.max(Math.abs(s[0][k]), Math.abs(s[1][k]));
+            if (a > 1500 && quiet > rate / 2) {
+                double el = 0, er = 0;
+                for (int j = k; j < Math.min(s[0].length, k + rate / 25); j++) {
+                    el += s[0][j] * (double) s[0][j];
+                    er += s[1][j] * (double) s[1][j];
+                }
+                beeps.add(new double[]{nanosAt(from + k), el, er});
+                quiet = 0;
+            }
+            quiet = a > 1500 ? 0 : quiet + 1;
+        }
+        return beeps;
+    }
+
+    /** Every beep recorded between the first and the last mark. */
+    List<double[]> beeps() throws Exception {
+        return beeps(marks.get(0)[1], marks.get(marks.size() - 1)[1]);
+    }
+
     /** Reads frames [from, to) as {left[], right[]}. */
     short[][] read(long from, long to) throws Exception {
         int fs = channels * (bits / 8);

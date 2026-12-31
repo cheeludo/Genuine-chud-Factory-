@@ -131,6 +131,7 @@ public class GalleryTheaterTests implements FabricClientGameTest {
             section(ctx, "av_sync", this::avSync);
             section(ctx, "speakers", this::speakers);
             section(ctx, "pause_with_game", this::pauseWithGame);
+            section(ctx, "slow_computer", this::slowComputer);
             section(ctx, "tvs", this::tvs);
             section(ctx, "tvs_light", this::tvsLight);
             section(ctx, "tv_controls", this::tvControls);
@@ -237,7 +238,7 @@ public class GalleryTheaterTests implements FabricClientGameTest {
             fill(l, -40, base, 10, 40, base + 24, 10, Blocks.SMOOTH_STONE.defaultBlockState());
             fill(l, -40, base, -40, 40, base + 24, -40, Blocks.SMOOTH_STONE.defaultBlockState());
             // the theater: a black wall at z = 61, the screen at its foot
-            fill(l, -50, base, 61, 50, base + 40, 61, Blocks.BLACK_CONCRETE.defaultBlockState());
+            fill(l, -50, base, 61, 50, base + 40, 61, Blocks.COAL_BLOCK.defaultBlockState());
             // the TV wall at z = 151
             fill(l, -16, base, TV_Z + 1, 16, base + 14, TV_Z + 1, Blocks.SMOOTH_STONE.defaultBlockState());
         });
@@ -786,23 +787,7 @@ public class GalleryTheaterTests implements FabricClientGameTest {
         }
         check("sound_recorded_in_real_time", Math.abs(wav.measuredRate() - wav.rate) < wav.rate * 0.02, String.format(Locale.ROOT, "%.0f frames/s", wav.measuredRate()));
         try {
-            long from = wav.marks.get(0)[1], to = wav.marks.get(wav.marks.size() - 1)[1];
-            short[][] s = wav.read(from, to);
-            List<double[]> beeps = new ArrayList<>(); // {nanoTime, left energy, right energy}
-            int quiet = 0;
-            for (int k = 0; k < s[0].length; k++) {
-                int a = Math.max(Math.abs(s[0][k]), Math.abs(s[1][k]));
-                if (a > 1500 && quiet > wav.rate / 2) {
-                    double el = 0, er = 0;
-                    for (int j = k; j < Math.min(s[0].length, k + wav.rate / 25); j++) {
-                        el += s[0][j] * (double) s[0][j];
-                        er += s[1][j] * (double) s[1][j];
-                    }
-                    beeps.add(new double[]{wav.nanosAt(from + k), el, er});
-                    quiet = 0;
-                }
-                quiet = a > 1500 ? 0 : quiet + 1;
-            }
+            List<double[]> beeps = wav.beeps(); // {nanoTime, left energy, right energy}
             List<Double> offsets = new ArrayList<>();
             int leftLouder = 0;
             for (double[] b : beeps) {
@@ -887,6 +872,71 @@ public class GalleryTheaterTests implements FabricClientGameTest {
         ctx.waitTicks(40);
         check("movie_goes_on_after_menu", playback(ctx).outCount() > 0 && playback(ctx).uploads > 0 && Math.abs(playback(ctx).shownTime - serverPos()) < 0.4,
             "outs=" + playback(ctx).outCount() + " shows " + playback(ctx).shownTime + " at " + serverPos());
+    }
+
+    /** A computer where the video player takes seconds to start (a busy processor, a slow disk): the picture still comes. */
+    private void slowComputer(ClientGameTestContext ctx) {
+        BlockPos sc = screen();
+        ensureTheater(ctx);
+        send(ctx, "volume", "", 90);
+        send(ctx, "play", "b_flash.mkv", 0);
+        ctx.waitTicks(60);
+        Playback p = playback(ctx);
+        check("start_lead_small_when_fast", p.videoLead() < 1.5, "asks " + p.videoLead() + " s ahead");
+        int r0 = p.restarts;
+        String wavPath = System.getenv("GT_WAV");
+        Wav wav = wavPath == null || wavPath.isBlank() ? null : new Wav(Path.of(wavPath));
+        Ffmpeg.slowStartForTest = 5000;
+        try {
+            send(ctx, "seek", "", 5000);
+            int u0 = p.uploads;
+            // the first try comes too late (asked for a moment ahead, there after 5 s) and starts over once, asked for early enough
+            int waited = Checks.until(ctx, mc -> {
+                Playback q = TheaterClient.get(sc);
+                return q.decoder() != null && q.uploads > u0 + 20 && Math.abs(q.shownTime - q.screen().positionNow() / 1000.0) < 0.4;
+            }, 600);
+            check("slow_start_still_plays", waited < 600 && p.restarts - r0 == 1 && p.videoLead() > 5,
+                "picture after " + waited + " ticks, started over " + (p.restarts - r0) + " time(s), now asks " + String.format(Locale.ROOT, "%.1f", p.videoLead()) + " s ahead");
+            // from then on it's in time the first time, and the sound is there when the picture comes
+            send(ctx, "seek", "", 12_000);
+            int u1 = p.uploads;
+            long pictureAt = 0;
+            int waited2 = -1;
+            for (int t = 0; t < 20 * 16; t++) {
+                ctx.waitTick();
+                if (wav != null && t % 5 == 0) wav.mark();
+                if (pictureAt == 0 && ctx.computeOnClient(mc -> {
+                    Playback q = TheaterClient.get(sc);
+                    return q.decoder() != null && q.uploads > u1 + 2 && Math.abs(q.shownTime - q.screen().positionNow() / 1000.0) < 0.4;
+                })) {
+                    pictureAt = System.nanoTime();
+                    waited2 = t;
+                }
+                if (pictureAt != 0 && System.nanoTime() - pictureAt > 3_500_000_000L) break;
+            }
+            check("slow_start_learned", pictureAt != 0 && p.restarts - r0 == 1, "picture after " + waited2 + " ticks, started over " + (p.restarts - r0) + " time(s) in all");
+            if (wav != null && wav.marks.size() > 10 && pictureAt != 0) {
+                // (the video beeps every second: the first one after the picture came is at most a second away)
+                double first = Double.NaN;
+                try {
+                    for (double[] b : wav.beeps()) {
+                        double after = (b[0] - pictureAt) / 1e9;
+                        if (after > -0.15 && Double.isNaN(first)) first = after;
+                    }
+                } catch (Exception e) {
+                    note("beeps unreadable: {}", e.toString());
+                }
+                check("slow_start_sound_is_there_with_the_picture", first < 1.4, String.format(Locale.ROOT, "first beep %.2f s after the picture came", first));
+            } else check("slow_start_sound_is_there_with_the_picture", false, "no wave recording");
+        } finally {
+            Ffmpeg.slowStartForTest = 0;
+        }
+        // a fast start again: it stops asking so far ahead
+        send(ctx, "seek", "", 3000);
+        ctx.waitTicks(20 * 9);
+        send(ctx, "seek", "", 6000);
+        ctx.waitTicks(40);
+        check("start_lead_shrinks_again", playback(ctx).videoLead() < 1.5 && Math.abs(playback(ctx).shownTime - serverPos()) < 0.4, "asks " + playback(ctx).videoLead() + " s ahead");
     }
 
     // ---------------------------------------------------------------- TVs

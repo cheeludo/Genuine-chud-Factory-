@@ -38,6 +38,7 @@ test {
 	testLogging {
 		events "passed", "failed"
 		exceptionFormat "full"
+		showStandardStreams = true // (the PASS / FAIL line of every check)
 	}
 }
 

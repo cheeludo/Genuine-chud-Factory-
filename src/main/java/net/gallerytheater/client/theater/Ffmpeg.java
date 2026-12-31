@@ -84,6 +84,13 @@ public final class Ffmpeg {
         cmd.add(f.toString());
         cmd.addAll(args);
         ProcessBuilder pb = new ProcessBuilder(cmd).redirectError(ProcessBuilder.Redirect.DISCARD).redirectInput(ProcessBuilder.Redirect.PIPE);
+        int slow = slowStartForTest;
+        if (slow > 0) {
+            try {
+                Thread.sleep(slow);
+            } catch (InterruptedException ignored) {
+            }
+        }
         Process p = pb.start();
         try {
             p.getOutputStream().close(); // (no keyboard for it)
@@ -92,6 +99,9 @@ public final class Ffmpeg {
         LIVE.add(p);
         return p;
     }
+
+    /** Tests: every start takes this many milliseconds longer (a slow computer). */
+    public static volatile int slowStartForTest;
 
     /** Every ffmpeg the mod started that may still run (tests: none may be left behind). */
     public static final java.util.Set<Process> LIVE = ConcurrentHashMap.newKeySet();

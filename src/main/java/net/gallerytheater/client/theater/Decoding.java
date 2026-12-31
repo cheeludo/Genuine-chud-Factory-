@@ -46,6 +46,18 @@ public final class Decoding {
         return load <= 1920.0 * 1080 * 31 ? 1 : load <= 3840.0 * 2160 * 31 ? 2 : 4;
     }
 
+    /**
+     * How far ahead of the clock (seconds) a video's pictures are asked for, so the first one is there when its moment
+     * comes: what starting took the last time, and a little more. (A computer that takes seconds to start ffmpeg would
+     * otherwise be late every time, and start over and over.)
+     */
+    public static double lead(double lastStartTook) {
+        if (!(lastStartTook > 0)) return MIN_LEAD;
+        return Math.clamp(lastStartTook * 1.25 + 0.1, MIN_LEAD, MAX_LEAD);
+    }
+
+    public static final double MIN_LEAD = 0.2, MAX_LEAD = 8;
+
     /** ffmpeg's arguments for a video's pictures from a moment on: raw RGBA frames of w x h at a steady rate. */
     public static List<String> videoArgs(Path f, double from, int w, int h, double fps, int threads, boolean gpu, boolean single) {
         List<String> a = new ArrayList<>(List.of("-hide_banner", "-loglevel", "error", "-nostdin"));

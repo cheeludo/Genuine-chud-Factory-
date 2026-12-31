@@ -84,7 +84,8 @@ public final class Playback {
     private volatile TheaterAudio.Song song;
     private volatile boolean audioStarting;
     private volatile int aGen;
-    private long audioIdleSince, audioStartedAt;
+    private long audioIdleSince;
+    private volatile long audioStartedAt;
     private boolean audioReady;
     private final Map<String, Out> outs = new HashMap<>();
     /** What the screen shows when there's no picture: "" (the picture), "idle", "missing", "audio", "noffmpeg", "loading". */
@@ -187,6 +188,11 @@ public final class Playback {
             return;
         }
         VideoDecoder v = vd;
+        if (v != null && !v.single && v != leadFrom && v.firstFrameNanos != 0) {
+            // how long this start took: the next one is asked for that much ahead
+            leadFrom = v;
+            videoLead = Decoding.lead(v.startTook());
+        }
         if (v != null && v.behind && playing) {
             GalleryTheater.LOGGER.info("[gallerytheater] a picture fell behind: catching up at {}s", String.format(Locale.ROOT, "%.1f", clock()));
             restarts++;
@@ -218,6 +224,13 @@ public final class Playback {
     }
 
     private long aspectSentAt;
+    /** How far ahead of the clock the pictures are asked for ({@link Decoding#lead}), and the decoder it was measured on. */
+    private volatile double videoLead = Decoding.MIN_LEAD;
+    private VideoDecoder leadFrom;
+
+    public double videoLead() {
+        return videoLead;
+    }
 
     /** Over? Tell the server (it knows what comes next: the next video, repeat, or stop). */
     private void checkEnded() {
@@ -315,9 +328,10 @@ public final class Playback {
                 Config c = Config.get();
                 int[] size = Decoding.size(i, tv, blocks, c.tvQuality, c.videoQuality);
                 double fps = Math.min(i.fps(), c.maxFps);
-                double from = Math.max(0, clock() + (continuous ? 0.2 : 0)); // (a moment ahead: ffmpeg needs a moment to start)
+                double from = Math.max(0, clock() + (continuous ? videoLead : 0)); // (a moment ahead: ffmpeg needs a moment to start)
+                long asked = System.nanoTime();
                 Process p = Ffmpeg.start(Decoding.videoArgs(f, from, size[0], size[1], fps, Decoding.threads(i, tv), c.gpuDecoding, !continuous));
-                VideoDecoder d = new VideoDecoder(p, p.getInputStream(), size[0], size[1], fps, from, this::clock, !continuous);
+                VideoDecoder d = new VideoDecoder(p, p.getInputStream(), size[0], size[1], fps, from, this::clock, !continuous, asked);
                 synchronized (this) {
                     if (gen != vGen) {
                         d.close();
@@ -489,6 +503,7 @@ public final class Playback {
                         return;
                     }
                     song = s;
+                    audioStartedAt = System.currentTimeMillis(); // (the wait for its first seconds counts from here: ffmpeg may have been slow to start)
                 }
             } catch (Exception e) {
                 GalleryTheater.LOGGER.warn("[gallerytheater] could not play the sound of {}: {}", f.getFileName(), e.toString());
