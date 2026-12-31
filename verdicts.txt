@@ -1,0 +1,201 @@
+GT NOTE test media made in 17965 ms: 329 pictures
+GT CHECK ffmpeg_found /usr/bin/ffmpeg PASS
+GT CHECK backend asked=OpenGL got=OpenGL PASS
+GT CHECK extra_mods_loaded asked=sodium+iris sodium=true iris=true PASS
+GT NOTE other mods' keys: iris.keybind.reload=key.keyboard.r iris.keybind.toggleShaders=key.keyboard.k iris.keybind.shaderPackSelection=key.keyboard.i iris.keybind.wireframe=key.keyboard.unknown 
+GT CHECK keys_free key.keyboard.u key.keyboard.v PASS
+GT NOTE stage at y=-60
+GT NOTE ---- gallery_screen
+GT CHECK gallery_lists_everything 329 of 329 PASS
+GT CHECK gallery_key_opens  PASS
+GT CHECK gallery_first_screen_loads ready=18 loading=0 failed=0 in 0 ms PASS
+GT CHECK gallery_picture_not_empty colours=80 PASS
+GT CHECK gallery_every_picture_loads made=329 fromCache=0 failed=0 stuckScreens=0 rows=52 PASS
+GT CHECK gallery_mouse_wheel row 3 PASS
+GT CHECK gallery_scroll_bar_drags to row 52 of 52, back to 0 PASS
+GT CHECK gallery_view_sizes pictures on a screen: small 32, medium 18, large 8; small view ready=32 failed=0 PASS
+GT CHECK gallery_view_layout  PASS
+GT CHECK gallery_view_back_to_medium  PASS
+GT CHECK gallery_search 5 shown for "Trip" PASS
+GT CHECK gallery_click_chooses clicked the second picture: chose "Trip/day4.jpg" PASS
+GT CHECK gallery_cache_reopens_fast 18 from cache in 179 ms PASS
+GT NOTE ---- drag_and_drop
+GT CHECK drop_copies Result[pictures=3, videos=1, skipped=1, failed=0, copied=[/home/runner/work/Genuine-chud-Factory-/Genuine-chud-Factory-/build/run/clientGameTest/gt-media/gallery/dropped_one.jpg, /home/runner/work/Genuine-chud-Factory-/Genuine-chud-Factory-/build/run/clientGameTest/gt-media/gallery/dropped two.png, /home/runner/work/Genuine-chud-Factory-/Genuine-chud-Factory-/build/run/clientGameTest/gt-media/videos/dropped_clip.mp4, /home/runner/work/Genuine-chud-Factory-/Genuine-chud-Factory-/build/run/clientGameTest/gt-media/gallery/Album/inside.jpg], errors=[]] PASS
+GT CHECK drop_files_in_place  PASS
+GT CHECK drop_shows_in_gallery 332 (was 329) PASS
+GT CHECK drop_twice_keeps_both  PASS
+GT CHECK drop_on_pause_menu Result[pictures=1, videos=0, skipped=0, failed=0, copied=[/home/runner/work/Genuine-chud-Factory-/Genuine-chud-Factory-/build/run/clientGameTest/gt-media/gallery/dropped two (2).png], errors=[]] PASS
+GT CHECK drop_while_playing Result[pictures=1, videos=0, skipped=0, failed=0, copied=[/home/runner/work/Genuine-chud-Factory-/Genuine-chud-Factory-/build/run/clientGameTest/gt-media/gallery/dropped two (3).png], errors=[]] PASS
+GT CHECK drop_left_to_other_screens other screen got 1 PASS
+GT NOTE ---- frames
+GT CHECK gallery_pick_then_escape picked "Trip/day1.jpg" PASS
+GT CHECK pick_remembers_the_pictures_after_it Trip/day1.jpg then [Trip/day2.jpg, Trip/day3.jpg, Trip/day4.jpg, Trip/day5.jpg] PASS
+GT CHECK placed_frames_take_the_pick_and_the_next_ones Trip/day1.jpg size=2 style=0 aspect=1.778 | Trip/day2.jpg size=2 style=0 aspect=1.778 | Trip/day3.jpg size=2 style=0 aspect=1.778 PASS
+GT CHECK placed_frame_faces_you  PASS
+GT CHECK frames_learn_their_pictures_shape after 0 ticks: Trip/day1.jpg size=2 style=0 aspect=1.778 | Trip/day2.jpg size=2 style=0 aspect=1.778 | Trip/day3.jpg size=2 style=0 aspect=1.778 PASS
+GT CHECK gallery_layout_choosing  PASS
+GT CHECK auto_next_off_repeats_the_pick Trip/day4.jpg size=2 style=0 aspect=1.778 | Trip/day4.jpg size=2 style=0 aspect=1.778 PASS
+GT CHECK right_click_frame_opens_its_gallery [Done, Settings, Open folder, Search, By name, View: Medium, Width: 2 blocks, Frame: Wood, Slideshow: Off, Empty frame] PASS
+GT CHECK frame_set_from_gallery at once: Specials/red.png size=2 style=0 aspect=0.000; then: Specials/red.png size=2 style=0 aspect=1.778 PASS
+GT CHECK empty_frame_button  size=2 style=0 aspect=0.000 PASS
+GT NOTE colour at (-13.5, -56.724999994039536, 9.93375) (pixel 930,410): #FD0607 want #FF0000
+GT CHECK frame_red  PASS
+GT NOTE colour at (-6.5, -56.208333253860474, 9.93375) (pixel 780,399): #04C806 want #00C800
+GT CHECK frame_green_portrait  PASS
+GT NOTE colour at (13.5, -54.224999994039536, 9.93375) (pixel 350,357): #0506FE want #0000FF
+GT CHECK frame_webp_blue  PASS
+GT NOTE colour at (1.5, -52.82500000298023, 9.93375) (pixel 608,327): #FDFE06 want #FFFF00
+GT NOTE colour at (1.5, -57.32500000298023, 9.93375) (pixel 608,423): #FD05FE want #FF00FF
+GT CHECK frame_phone_photo_upright  PASS
+GT CHECK frame_phone_texture_portrait 683x1024 PASS
+GT CHECK frame_border_is_whole under the picture's middle: #AFB0B1 (the white border), below it: #767678 (the wall) PASS
+GT CHECK frame_not_glowing_is_lit_by_the_room #BC0607 PASS
+GT CHECK click_big_picture_opens_its_frame [Done, Settings, Open folder, Search, By name, View: Medium, Width: 9 blocks, Frame: White, Slideshow: Off, Empty frame] PASS
+GT CHECK slideshow_moves_on Trip/day4.jpg -> Trip/day1.jpg PASS
+GT NOTE ---- many_frames
+GT CHECK many_frames_all_show 240 of 240 in 1.8 s PASS
+GT CHECK many_frames_smooth 100 ticks in 4.98 s with 240 framed pictures in view (5.01 s with the bare wall); pictures use 48 MB PASS
+GT CHECK many_frames_picture colours=167 PASS
+GT NOTE ---- theater
+GT CHECK screen_tracked  PASS
+GT CHECK right_click_screen_opens_controls [⏮, ⏪ 10s, ▶ Play, 10s ⏩, ⏭, Volume: 80%, Done, ⚙, Link speakers, Videos ▴, End: Next, Size: 24] PASS
+GT CHECK remote_opens_controls [⏮, ⏪ 10s, ▶ Play, 10s ⏩, ⏭, Volume: 80%, Done, ⚙, Link speakers, Videos ▴, End: Next, Size: 24] PASS
+GT CHECK theater_key_opens_controls [⏮, ⏪ 10s, ▶ Play, 10s ⏩, ⏭, Volume: 80%, Done, ⚙, Link speakers, Videos ▴, End: Next, Size: 24] PASS
+GT CHECK play_button_starts_first_video a_bars.mp4 PASS
+GT CHECK video_pictures_flow 58 pictures in 2 s (30 fps video) PASS
+GT CHECK theater_picture_size 1280x720 PASS
+GT CHECK theater_shows_the_video colours=305 PASS
+GT CHECK pause_stops pos 3.58 -> 3.58, pictures +0 PASS
+GT CHECK pause_shows_that_moment shows 3.58 at 3.58, ffmpeg running 0 PASS
+GT CHECK resume_plays 4.727 PASS
+GT CHECK skip_forward_10s 2.10 -> 12.51 PASS
+GT CHECK picture_follows_skip shows 13.93 at 14.00 PASS
+GT CHECK back_10s 14.00 -> 4.39 PASS
+GT CHECK right_arrow_skips 4.39 -> 14.65 PASS
+GT CHECK space_pauses  PASS
+GT CHECK space_plays  PASS
+GT CHECK seek_bar_click_and_drag click at 3/4: 18.29 s; dragged back to 1/4: 6.15 s PASS
+GT CHECK seek at 16.62, shows 16.57 PASS
+GT CHECK video_list_fits_the_screen box 4,26 - 423,128 on 427x240; the playing video's row: y=63 PASS
+GT CHECK video_list_click_plays c_short.mp4 PASS
+GT CHECK next_video c_short.mp4 PASS
+GT CHECK previous_video b_flash.mkv PASS
+GT CHECK previous_restarts_after_4s 0.593 PASS
+GT CHECK end_button_cycles [⏮, ⏪ 10s, ⏸ Pause, 10s ⏩, ⏭, Volume: 80%, Done, ⚙, Link speakers, Videos ▴, End: Repeat, Size: 24] PASS
+GT CHECK end_plays_next d_portrait.mp4 PASS
+GT CHECK portrait_video_upright 404x720 PASS
+GT CHECK end_repeats pos 1.7 PASS
+GT CHECK end_stops pos 3.357 PASS
+GT CHECK song_plays_sound_only status=audio outs=2 PASS
+GT CHECK silent_video_plays uploads=987 outs=0 PASS
+GT CHECK missing_video_says_so "not_here.mp4" isn't in your videos folder PASS
+GT CHECK missing_video_moves_on a_bars.mp4 PASS
+GT CHECK width_64 near its corners: #F90C0F #0BFCFF #F90C0F #0BFCFF  PASS
+GT CHECK width_clamped  PASS
+GT CHECK volume_follows_at_once [0.35, 0.35] PASS
+GT CHECK volume_zero_is_silent outs=0 PASS
+GT NOTE ---- av_sync
+GT CHECK speakers_linked  PASS
+GT CHECK sound_card_clock working PASS
+GT CHECK speakers_report_in_step worst 10.7 ms PASS
+GT CHECK speakers_playing [-10,-56,34/2, 10,-56,34/1] PASS
+GT CHECK flashes_on_their_second 16 flashes PASS
+GT CHECK sound_recorded_in_real_time 47970 frames/s PASS
+GT CHECK sound_and_picture_together beeps=15 median 25 ms (sound after picture: +), spread 18 ms; all [10.587027084533691, 11.262773446899415, 12.924651843017578, 14.374006722229003, 16.798644782592774, 18.729535024169923, 21.736953661865236, 24.565037507263185, 24.857629903381348, 26.627370144958498, 27.589946963806153, 27.630003326110838, 29.102699205322267, 29.523634265686034, 31.86208038647461] PASS
+GT CHECK left_speaker_on_your_left 15 of 15 beeps louder on the left PASS
+GT NOTE ---- speakers
+GT CHECK many_speakers_nearest_play 26 linked, playing [-24,-59,32/0, -20,-59,32/0, -12,-59,20/0, -16,-59,20/0, -24,-59,20/0, -20,-59,20/0] PASS
+GT CHECK speakers_follow_you [20,-59,20/0, 20,-59,32/0, 8,-59,20/0, 16,-59,32/0, 12,-59,20/0, 16,-59,20/0] PASS
+GT CHECK link_nearby_speakers  PASS
+GT CHECK broken_speaker_gone  PASS
+GT CHECK speaker_placed_by_hand_joins_and_switches_channels placed: linked=true channel=0; channel after each right-click: [1, 2, 0]; no speaker placed against it: true PASS
+GT CHECK screen_plays_its_own_sound [screen-left, screen-right] PASS
+GT NOTE ---- pause_with_game
+GT CHECK game_pause_stops_sound outs=0 ffmpeg=0 PASS
+GT CHECK movie_waits_for_you 3.10 before the menu, 4.03 after 3 s in it + 1 s PASS
+GT CHECK movie_goes_on_after_menu outs=6 shows 5.966666666666667 at 6.027 PASS
+GT NOTE ---- slow_computer
+GT CHECK start_lead_small_when_fast asks 0.2 s ahead PASS
+GT CHECK slow_start_still_plays picture after 244 ticks, started over 1 time(s), now asks 6.4 s ahead PASS
+GT CHECK slow_start_learned picture after 129 ticks, started over 1 time(s) in all PASS
+GT CHECK slow_start_sound_is_there_with_the_picture first beep 0.46 s after the picture came PASS
+GT CHECK start_lead_shrinks_again asks 0.2 s ahead PASS
+GT NOTE ---- tvs
+GT CHECK tv_new_is_idle idle PASS
+GT CHECK right_click_tv_opens_its_controls [⏮, ⏪ 10s, ▶ Play, 10s ⏩, ⏭, Volume: 80%, Done, ⚙, Folder…, Shape: Auto, Videos ▴, End: Next, Size: 3] PASS
+GT CHECK tv_controls_buttons [⏮, ⏪ 10s, ▶ Play, 10s ⏩, ⏭, Volume: 80%, Done, ⚙, Folder…, Shape: Auto, Videos ▴, End: Next, Size: 3] PASS
+GT CHECK tv_folder_from_controls /home/runner/work/Genuine-chud-Factory-/Genuine-chud-Factory-/build/run/clientGameTest/gt-media/tvs/tv00 | clip.mp4 PASS
+GT CHECK tv_folder_by_drop /home/runner/work/Genuine-chud-Factory-/Genuine-chud-Factory-/build/run/clientGameTest/gt-media/tvs/tv01 | clip.mp4 PASS
+GT CHECK tvs_all_play_at_once pictures per TV in 3.0 s: 70 89 88 89 69 89 88 88 88 89 88 89  PASS
+GT CHECK tvs_own_folders  PASS
+GT CHECK tvs_take_their_videos_shape  PASS
+GT CHECK tvs_decode_small  PASS
+GT CHECK tvs_show_their_own_videos  PASS
+GT CHECK tv_plays_its_folder_round_and_round wide first=true then tall=true back to the first=true PASS
+GT CHECK tv_next_stays_in_its_folder listed [clip.mp4] PASS
+GT CHECK tv_folder_with_subfolder Album/clip.mp4 PASS
+GT CHECK tvs_game_stays_smooth 100 ticks in 4.99 s with 12 TVs playing PASS
+GT NOTE ---- tvs_light
+GT CHECK tv_built_in_speakers nearest TV sounds=true far TV silent=true sounds in all=6 PASS
+GT CHECK speakers_are_for_the_theater_only  PASS
+GT CHECK tv_silent_decodes_no_sound outs=0 PASS
+GT CHECK tvs_limit_nearest_decode decoding [0, 1, 6, 7, 8], all keep a picture=true PASS
+GT CHECK tvs_limit_lifted_all_decode 12 decoding PASS
+GT CHECK tvs_are_light 12 TVs: 0.23 processor cores, 13 ffmpeg programs PASS
+GT CHECK tvs_behind_you_stop_decoding 0 still decoding; sounds still playing: 6 PASS
+GT CHECK tvs_pick_up_where_the_video_is  PASS
+GT CHECK tvs_far_away_stop 0 still decoding PASS
+GT NOTE ---- tv_controls
+GT CHECK key_opens_nearest_tv [⏮, ⏪ 10s, ⏸ Pause, 10s ⏩, ⏭, Volume: 80%, Done, ⚙, Folder…, Shape: Auto, Videos ▴, End: Next, Size: 3] PASS
+GT CHECK tv_shape_locked_wide texture 360x640 PASS
+GT CHECK tv_controls_layout  PASS
+GT CHECK tv_shape_back_to_auto  PASS
+GT CHECK tv_pause  PASS
+GT CHECK tv_play  PASS
+GT CHECK tv_size_clamped  PASS
+GT CHECK tv_dropped_video_goes_to_its_folder Result[pictures=0, videos=1, skipped=0, failed=0, copied=[/home/runner/work/Genuine-chud-Factory-/Genuine-chud-Factory-/build/run/clientGameTest/gt-media/tvs/tv01/for_tv.mp4], errors=[]] PASS
+GT CHECK tv_list_shows_its_folder [clip.mp4, for_tv.mp4] PASS
+GT CHECK tv_list_fits_the_screen top at y=26 PASS
+GT CHECK tv_without_folder_takes_no_files This TV has no folder yet: press Folder…, or drag a folder here PASS
+GT CHECK tv_folder_that_isnt_there idle PASS
+GT CHECK tv_folder_by_name_in_videos  PASS
+GT CHECK broken_tv_stops  PASS
+GT NOTE ---- ui_pictures
+GT CHECK controls_have_every_button [⏮, ⏪ 10s, ⏸ Pause, 10s ⏩, ⏭, Volume: 90%, Done, ⚙, Link speakers, Videos ▾, End: Next, Size: 24] PASS
+GT CHECK controls_layout  PASS
+GT CHECK gear_opens_settings  PASS
+GT CHECK settings_layout  PASS
+GT CHECK settings_done_goes_back_and_saves quality 1080 PASS
+GT CHECK gallery_layout  PASS
+GT CHECK gallery_for_frame_layout  PASS
+GT CHECK gallery_layout_small  PASS
+GT CHECK controls_layout_small  PASS
+GT CHECK settings_layout_small  PASS
+GT NOTE ---- no_ffmpeg
+GT CHECK no_ffmpeg_explains The video player (ffmpeg) is missing: Settings → Get video player PASS
+GT CHECK settings_say_the_player_is_missing  PASS
+GT CHECK windows_get_video_player_button [Choose the folder your gallery's pictures are in, Choose…, Open, Choose the folder the theater plays videos from, Choose…, Open, Theater: 720p, Smoothest: 30 fps, Pictures: 1024 px, Pictures glow: On, Pause with game: On, GPU decoding: Off, Speakers: 48 blocks, TV sound: 16 blocks, TVs at once: 16, TV picture: Auto, Get video player, Done] PASS
+GT CHECK windows_get_video_player_downloads Done: videos are ready to play after 4 s: ffmpeg.exe 166 MB in gallerytheater PASS
+GT CHECK ffmpeg_back_plays  PASS
+GT NOTE ---- random_actions
+GT CHECK random_actions_nothing_piles_up most ffmpegs at once=13 most threads=13 now=4 for 13 screens | move move controls speaker skip speaker play stop stop width volume menu resume folder speaker seek volume resume skip stop menu menu skip shape move volume skip mode speaker mode skip shape menu skip mode speaker menu controls stop folder speaker pause pause width play width volume volume pause speaker volume menu width mode speaker controls move seek stop width folder folder pause mode folder menu speaker shape resume mode resume play play speaker folder mode stop pause menu pause play move volume volume resume skip move volume shape pause controls shape move play stop play mode volume resume width width menu seek menu pause stop move seek play resume move width play skip controls resume play menu seek stop play move folder controls folder menu seek controls play shape stop shape width width folder play width play seek resume play seek move move stop pause resume controls speaker speaker mode controls stop move skip stop folder speaker seek resume  PASS
+GT CHECK random_actions_then_plays  shows 6.066666666666666 at 6.11 PASS
+GT CHECK random_actions_then_tvs_play after 14 ticks PASS
+GT NOTE ---- range
+GT CHECK far_away_stops screens=0 ffmpeg=0 PASS
+GT CHECK coming_back_plays_where_it_is 9.133333333333333 at 9.179 PASS
+GT NOTE ---- save_reload
+GT CHECK save_reload_keeps_everything before=[screen a_bars.mp4 w40 v66 m1 playing=true; 256 frames 313664013; 33 speakers 1182422805; 12 tvs [0=/home/runner/work/Genuine-chud-Factory-/Genuine-chud-Factory-/build/run/clientGameTest/gt-media/tvs/tv00|clip.mp4|3|0|80|0|true, 1=/home/runner/work/Genuine-chud-Factory-/Genuine-chud-Factory-/build/run/clientGameTest/gt-media/tvs/tv01|clip.mp4|3|0|80|0|true, 2=/home/runner/work/Genuine-chud-Factory-/Genuine-chud-Factory-/build/run/clientGameTest/gt-media/tvs/tv02|clip.mp4|5|2|80|0|true, 3=/home/runner/work/Genuine-chud-Factory-/Genuine-chud-Factory-/build/run/clientGameTest/gt-media/tvs/tv03|phone.mp4|3|0|80|0|true, 4=/home/runner/work/Genuine-chud-Factory-/Genuine-chud-Factory-/build/run/clientGameTest/gt-media/tvs/tv04|2_tall.mp4|3|0|80|0|true, 5=/home/runner/work/Genuine-chud-Factory-/Genuine-chud-Factory-/build/run/clientGameTest/gt-media/tvs/tv05|clip.mp4|3|0|80|0|true, 6=/home/runner/work/Genuine-chud-Factory-/Genuine-chud-Factory-/build/run/clientGameTest/gt-media/tvs/tv06|clip.mp4|3|0|80|0|true, 7=/home/runner/work/Genuine-chud-Factory-/Genuine-chud-Factory-/build/run/clientGameTest/gt-media/tvs/tv07|Album/clip.mp4|3|0|80|0|true, 8=/home/runner/work/Genuine-chud-Factory-/Genuine-chud-Factory-/build/run/clientGameTest/gt-media/tvs/tv08|clip.mp4|3|0|80|0|true, 9=/home/runner/work/Genuine-chud-Factory-/Genuine-chud-Factory-/build/run/clientGameTest/gt-media/tvs/tv09|clip.mp4|3|0|80|0|true, 10=/home/runner/work/Genuine-chud-Factory-/Genuine-chud-Factory-/build/run/clientGameTest/gt-media/tvs/tv10|clip.mp4|3|0|80|0|true, 11=/home/runner/work/Genuine-chud-Factory-/Genuine-chud-Factory-/build/run/clientGameTest/gt-media/tvs/tv11|clip.mp4|3|0|80|0|true]] after=[screen a_bars.mp4 w40 v66 m1 playing=true; 256 frames 313664013; 33 speakers 1182422805; 12 tvs [0=/home/runner/work/Genuine-chud-Factory-/Genuine-chud-Factory-/build/run/clientGameTest/gt-media/tvs/tv00|clip.mp4|3|0|80|0|true, 1=/home/runner/work/Genuine-chud-Factory-/Genuine-chud-Factory-/build/run/clientGameTest/gt-media/tvs/tv01|clip.mp4|3|0|80|0|true, 2=/home/runner/work/Genuine-chud-Factory-/Genuine-chud-Factory-/build/run/clientGameTest/gt-media/tvs/tv02|clip.mp4|5|2|80|0|true, 3=/home/runner/work/Genuine-chud-Factory-/Genuine-chud-Factory-/build/run/clientGameTest/gt-media/tvs/tv03|phone.mp4|3|0|80|0|true, 4=/home/runner/work/Genuine-chud-Factory-/Genuine-chud-Factory-/build/run/clientGameTest/gt-media/tvs/tv04|2_tall.mp4|3|0|80|0|true, 5=/home/runner/work/Genuine-chud-Factory-/Genuine-chud-Factory-/build/run/clientGameTest/gt-media/tvs/tv05|clip.mp4|3|0|80|0|true, 6=/home/runner/work/Genuine-chud-Factory-/Genuine-chud-Factory-/build/run/clientGameTest/gt-media/tvs/tv06|clip.mp4|3|0|80|0|true, 7=/home/runner/work/Genuine-chud-Factory-/Genuine-chud-Factory-/build/run/clientGameTest/gt-media/tvs/tv07|Album/clip.mp4|3|0|80|0|true, 8=/home/runner/work/Genuine-chud-Factory-/Genuine-chud-Factory-/build/run/clientGameTest/gt-media/tvs/tv08|clip.mp4|3|0|80|0|true, 9=/home/runner/work/Genuine-chud-Factory-/Genuine-chud-Factory-/build/run/clientGameTest/gt-media/tvs/tv09|clip.mp4|3|0|80|0|true, 10=/home/runner/work/Genuine-chud-Factory-/Genuine-chud-Factory-/build/run/clientGameTest/gt-media/tvs/tv10|clip.mp4|3|0|80|0|true, 11=/home/runner/work/Genuine-chud-Factory-/Genuine-chud-Factory-/build/run/clientGameTest/gt-media/tvs/tv11|clip.mp4|3|0|80|0|true]] PASS
+GT CHECK save_reload_movie_goes_on 3.4 -> 7.5, playing=true PASS
+GT CHECK save_reload_plays colours on the screen: 406 PASS
+GT CHECK save_reload_tvs_play after 14 ticks PASS
+GT NOTE ---- folder_window
+GT CHECK folder_window_answers after 0 ticks: picked=null problem=No folder window here: type the folder's path, or drag the folder onto this window answers=1 PASS
+GT NOTE ---- debug_keys
+GT CHECK debug_keys_left_alone with F3 held: gallery opened=false controls opened=false; without: gallery opened=true PASS
+GT NOTE ---- recipes
+GT CHECK recipes_loaded ResourceKey[minecraft:recipe / gallerytheater:picture_frame] ResourceKey[minecraft:recipe / gallerytheater:remote] ResourceKey[minecraft:recipe / gallerytheater:speaker] ResourceKey[minecraft:recipe / gallerytheater:theater_screen] ResourceKey[minecraft:recipe / gallerytheater:tv]  PASS
+GT CHECK items_have_their_names [Picture Frame, Theater Screen, TV, Speaker, Theater Remote, Picture Frame, Theater Screen, TV, Speaker] PASS
+GT CHECK quit_stops_everything ffmpeg=0 video threads=0 sound threads=0 PASS
+GT CHECK log_is_clean 0 lines PASS
+GT NOTE SUMMARY passed=172 failed=0 []

@@ -1,0 +1,225 @@
+To honour the JVM settings for this build a single-use Daemon process will be forked. For more on this, please refer to https://docs.gradle.org/9.8.1/userguide/gradle_daemon.html#sec:disabling_the_daemon in the Gradle documentation.
+Daemon will be stopped at the end of the build 
+
+> Configure project :
+Fabric Loom: 1.18.3
+
+> Task :compileJava
+> Task :processResources
+> Task :classes
+> Task :processIncludeJars
+> Task :jar
+> Task :compileTestJava
+> Task :assemble
+> Task :processTestResources NO-SOURCE
+> Task :testClasses
+
+> Task :test
+
+Gradle Test Executor 1 STANDARD_OUT
+    [23:08:27] [INFO] [FabricLoader/GameProvider]: Loading Minecraft 26.3 with Fabric Loader 0.19.5
+    [23:08:27] [INFO] [FabricLoader/Mappings]: Mappings not present!
+    [23:08:27] [INFO] [FabricLoader/]: Loading 57 mods:
+    	- fabric-advancement-api-v1 1.0.0+38c7a2d55d
+    	- fabric-api 0.162.0+26.3
+    	- fabric-api-base 2.0.6+fcdff87f5d
+    	- fabric-api-lookup-api-v1 2.0.24+3434d6d95d
+    	- fabric-biome-api-v1 20.1.0+c6aa69a85d
+    	- fabric-block-api-v1 3.1.0+0ae6f9115d
+    	- fabric-block-getter-api-v2 2.0.9+3434d6d95d
+    	- fabric-client-gametest-api-v1 6.0.8+4be74c3f5d
+    	- fabric-command-api-v2 3.1.2+fcdff87f5d
+    	- fabric-content-registries-v0 15.0.4+74ed1ea55d
+    	- fabric-convention-tags-v2 4.10.3+6b5b47fd5d
+    	- fabric-crash-report-info-v1 1.0.7+fcdff87f5d
+    	- fabric-creative-tab-api-v1 5.0.21+fcdff87f5d
+    	- fabric-data-attachment-api-v1 2.2.31+b9b88df45d
+    	- fabric-data-generation-api-v1 27.3.0+5be2453c5d
+    	- fabric-debug-api-v1 1.0.4+3434d6d95d
+    	- fabric-dimensions-v1 5.1.19+47f74c985d
+    	- fabric-entity-events-v1 6.0.4+3434d6d95d
+    	- fabric-events-interaction-v0 5.3.7+b9b88df45d
+    	- fabric-game-rule-api-v1 4.0.10+3434d6d95d
+    	- fabric-gametest-api-v1 4.0.33+3434d6d95d
+    	- fabric-item-api-v1 14.7.0+cf6bc2db5d
+    	- fabric-key-mapping-api-v1 2.0.8+3434d6d95d
+    	- fabric-lifecycle-events-v1 4.1.9+ffef5f675d
+    	- fabric-loot-api-v3 4.0.8+4068fd645d
+    	- fabric-menu-api-v1 2.0.28+ed66f0a35d
+    	- fabric-message-api-v1 7.0.10+3434d6d95d
+    	- fabric-model-loading-api-v1 8.0.35+fcdff87f5d
+    	- fabric-networking-api-v1 6.3.9+b9b88df45d
+    	- fabric-object-builder-api-v1 24.1.10+3434d6d95d
+    	- fabric-particles-v1 5.0.25+3434d6d95d
+    	- fabric-permission-api-v1 1.0.8+fcdff87f5d
+    	- fabric-recipe-api-v1 10.0.9+b9b88df45d
+    	- fabric-registry-sync-v0 8.0.2+1ca9f6365d
+    	- fabric-renderer-api-v1 17.0.15+79385d0b5d
+    	- fabric-renderer-indigo 9.1.23+b9d63e335d
+    	- fabric-rendering-fluids-v1 6.0.6+3434d6d95d
+    	- fabric-rendering-v1 27.0.14+901a437c5d
+    	- fabric-resource-conditions-api-v1 6.2.0+0d124ae85d
+    	- fabric-resource-loader-v0 3.3.26+4fc5413f5d
+    	- fabric-resource-loader-v1 3.0.4+fcdff87f5d
+    	- fabric-screen-api-v1 5.2.4+48607d035d
+    	- fabric-serialization-api-v1 2.0.7+74ed1ea55d
+    	- fabric-sound-api-v1 2.0.7+3434d6d95d
+    	- fabric-tag-api-v1 2.1.10+fcdff87f5d
+    	- fabric-transfer-api-v1 8.0.25+fcdff87f5d
+    	- fabric-transitive-access-wideners-v1 8.1.16+52268a0e5d
+    	- fabricloader 0.19.5
+    	- gallerytheater 1.0.0
+    	- iris 1.11.7+mc26.3
+    	   |-- io_github_douira_glsl-transformer 3.0.0-pre3
+    	   |-- org_anarres_jcpp 1.4.14
+    	   \-- org_antlr_antlr4-runtime 4.13.1
+    	- java 25
+    	- minecraft 26.3
+    	- mixinextras 0.5.5
+    	- sodium 0.9.2+mc26.3
+    [23:08:27] [INFO] [FabricLoader/Mixin]: SpongePowered MIXIN Subsystem Version=0.8.7 Source=file:/home/runner/.gradle/caches/modules-2/files-2.1/net.fabricmc/sponge-mixin/0.17.4+mixin.0.8.7/5f66cc9f59b8efaa942155a3d5a30599bf6640dd/sponge-mixin-0.17.4+mixin.0.8.7.jar Service=Knot/Fabric Env=CLIENT
+    [23:08:27] [WARN] [FabricLoader/Mixin]: Reference map 'iris.refmap.json' for mixins.iris.json could not be read. If this is a development environment you can ignore this message
+    [23:08:27] [WARN] [FabricLoader/Mixin]: Reference map 'iris-fabric.refmap.json' for mixins.iris.fabric.json could not be read. If this is a development environment you can ignore this message
+    [23:08:27] [WARN] [FabricLoader/Mixin]: Reference map 'iris.refmap.json' for mixins.iris.vertexformat.json could not be read. If this is a development environment you can ignore this message
+    [23:08:27] [WARN] [FabricLoader/Mixin]: Reference map 'iris.refmap.json' for mixins.iris.bettermipmaps.json could not be read. If this is a development environment you can ignore this message
+    [23:08:27] [WARN] [FabricLoader/Mixin]: Reference map 'iris.refmap.json' for mixins.iris.compat.sodium.json could not be read. If this is a development environment you can ignore this message
+    [23:08:27] [WARN] [FabricLoader/Mixin]: Reference map 'iris.refmap.json' for mixins.iris.fixes.maxfpscrash.json could not be read. If this is a development environment you can ignore this message
+    [23:08:27] [Test worker/INFO]: Loaded configuration file for Sodium: 37 options available, 1 override(s) found
+    [23:08:28] [Test worker/WARN]: Force-disabling mixin 'features.render.world.sky.LevelRendererMixin' as rule 'mixin.features.render.world.sky' (added by mods [iris]) disables it and children
+    [23:08:28] [Test worker/INFO]: Searching for graphics cards...
+    [23:08:28] [Test worker/INFO]: Found graphics adapter: LinuxPciAdapterInfo[vendor=UNKNOWN, name=Device 1111, pciVendorId=0x1d0f, pciDeviceId=0x1111]
+    [23:08:28] [Test worker/WARN]: Sodium has applied one or more workarounds to prevent crashes or other issues on your system: [NO_ERROR_CONTEXT_UNSUPPORTED]
+    [23:08:28] [Test worker/WARN]: This is not necessarily an issue, but it may result in certain features or optimizations being disabled. You can sometimes fix these issues by upgrading your graphics driver.
+
+LogicTest > everything() STANDARD_OUT
+    PASS natural order  [A.mp4, b.mp4, Ep 1.mp4, Ep 1.mp4, ep 2.mp4, Ep 10.mp4, Movies/z.mp4, x01.mp4, x1.mp4]
+    PASS natural order is a proper order  
+    PASS title  Big Trip.final
+    PASS probe mp4  MediaInfo[duration=12.0, width=1280, height=720, fps=30.0, video=true, audio=true]
+    PASS probe rotated phone video  MediaInfo[duration=3.0, width=720, height=1280, fps=30.0, video=true, audio=false]
+    PASS probe anamorphic (shown 4:3)  MediaInfo[duration=2.0, width=768, height=576, fps=25.0, video=true, audio=false] aspect 1.3333333333333333
+    PASS probe song  MediaInfo[duration=5.04, width=0, height=0, fps=30.0, video=false, audio=true]
+    PASS probe song with album cover  MediaInfo[duration=180.0, width=0, height=0, fps=30.0, video=false, audio=true]
+    PASS probe garbage  MediaInfo[duration=0.0, width=0, height=0, fps=30.0, video=false, audio=false]
+    PASS probe 4k movie  MediaInfo[duration=6310.5, width=3840, height=2160, fps=23.976023976023978, video=true, audio=true]
+    PASS probe ignores codec tags like 0x3163  MediaInfo[duration=5.0, width=1920, height=1080, fps=25.0, video=true, audio=false]
+    PASS exif orientation 1  read=1 size=64x48 diff=0.00
+    PASS exif orientation 2  read=2 size=64x48 diff=0.00
+    PASS exif orientation 3  read=3 size=64x48 diff=0.00
+    PASS exif orientation 4  read=4 size=64x48 diff=0.00
+    PASS exif orientation 5  read=5 size=48x64 diff=0.00
+    PASS exif orientation 6  read=6 size=48x64 diff=0.00
+    PASS exif orientation 7  read=7 size=48x64 diff=0.00
+    PASS exif orientation 8  read=8 size=48x64 diff=0.00
+    PASS exif none  
+    PASS exif not a jpeg  
+    PASS exif never throws on broken files  
+    PASS fit keeps shape and colour  100x75
+    PASS fit never enlarges  400
+    PASS a TV on Auto is wide for a wide video  4.0 x 2.25
+    PASS a TV on Auto is tall for a tall video  2.25 x 4.0
+    PASS a TV locked wide stays wide  4.0 x 2.25
+    PASS a TV locked tall stays tall  2.25 x 4.0
+    PASS odd shapes are kept sensible  
+    PASS a square video gives a square TV  
+    PASS small TVs need few pixels  
+    PASS TV, 1080p video, 2 blocks  426x240
+    PASS TV, phone video (tall), 2 blocks  240x426
+    PASS TV, 4K video, 12 blocks  1280x720
+    PASS TV picture setting wins over size  852x480
+    PASS theater, 1080p video at 720p  1280x720
+    PASS theater, phone video at 720p  404x720
+    PASS theater, 4K at 1080p  1920x1080
+    PASS never bigger than the video  320x240 200x300
+    PASS a very wide video stays within 1920  1920x270
+    PASS TVs decode light  
+    PASS GPU decoding and threads come before the file  [-hide_banner, -loglevel, error, -nostdin, -hwaccel, auto, -threads, 1, -ss, 1.500, -i, x.mp4, -map, 0:v:0, -an, -sn, -dn, -vf, fps=24.000000,scale=426:240:flags=bilinear,setsar=1,format=rgba, -f, rawvideo, -pix_fmt, rgba, pipe:1]
+    PASS Windows folder window: quotes are safe  O''Brien''s
+    PASS Windows folder window: the command  powershell.exe -NoProfile -STA -Command [Console]::OutputEncoding = [Text.Encoding]::UTF8; Add-Type -AssemblyName System.Windows.Forms; $d = New-Object System.Windows.Forms.FolderBrowserDialog; $d.Description = 'Choose it''s folder'; $d.SelectedPath = 'C:\Users\Me\It''s here'; $o = New-Object System.Windows.Forms.Form; $o.TopMost = $true; if ($d.ShowDialog($o) -eq 'OK') { [Console]::Out.Write($d.SelectedPath) }
+    PASS the nearest ones get the slots  [tv0, tv1, tv2]
+    PASS fewer than the limit: all of them  
+    PASS no swapping back and forth at the edge  [near, holder]
+    PASS a clearly nearer one takes the slot  [near, newcomer]
+    PASS nothing to pick from  
+    PASS in front of you: in view  
+    PASS behind you: not in view  
+    PASS right beside you, even behind: in view  
+    PASS far to the side: not in view  
+    PASS at the edge of your view: in view  
+    PASS a big one at your side: in view  
+    PASS TVs play from where you can make them out  24.0 48.0 96.0
+    PASS the theater plays from far off  112.0 272.0
+    PASS next and previous wrap round  
+    PASS a video that's gone: start of the folder  
+    PASS an empty folder: nothing  
+    PASS one video: itself again  
+    PASS import counts  Result[pictures=3, videos=2, skipped=1, failed=0, copied=[/tmp/gal10475187304633693436/cat (2).jpg, /tmp/vid8869229107527275546/Clip.MP4, /tmp/gal10475187304633693436/Trip/a.png, /tmp/gal10475187304633693436/Trip/Day 2/b.heic, /tmp/vid8869229107527275546/Trip/movie.mkv], errors=[]]
+    PASS import keeps the old file and adds (2)  
+    PASS import albums keep their folders  
+    PASS import videos to the videos folder  
+    PASS import leaves no part files  
+    PASS import progress  [Adding 1 of 6…, Adding 2 of 6…, Adding 3 of 6…, Adding 4 of 6…, Adding 5 of 6…, Adding 6 of 6…]
+    PASS import of a file already in the gallery does nothing  Result[pictures=0, videos=0, skipped=1, failed=0, copied=[], errors=[]]
+    PASS list finds pictures in subfolders, by name  [cat (2).jpg, cat.jpg, Trip/a.png, Trip/Day 2/b.heic]
+    PASS list skips hidden files and folders  4
+    PASS unpack takes bin/ffmpeg.exe  /tmp/getff17557916008435455555/ffmpeg.exe
+    PASS unpack: no ffmpeg.exe is an error  no ffmpeg.exe in the download
+    PASS unpack: something that isn't a program is refused  the ffmpeg.exe in the download isn't a Windows program
+    PASS the real Windows ffmpeg downloads and unpacks  166 MB in 4 s 
+    PASS phone photo turned upright  171x256 top=ffffff00 bottom=ffff00fe
+    PASS webp through ffmpeg  256 ff0000fd
+    PASS see-through parts laid over a colour  ff202020 ff909090
+    PASS every bulk picture reads (jpg png bmp gif)  40 ok, 0 bad, 11.8 ms each
+    PASS a broken picture gives nothing (no crash)  
+    PASS video starts at the asked moment  3.0
+    PASS video pictures match their time (seek is exact)  flash frames=15 wrong=0 of 142
+    PASS video pictures are on time  worst late 0.000s, shown 142 skipped 0
+    PASS paused: one picture at the spot  254
+    PASS hopelessly late: asks to restart  skipped 1
+    PASS closing stops ffmpeg  
+    PASS a TV reads a phone video upright and small  240x426, 49 pictures in 2 s, the first after 0.08 s
+    PASS a TV reads a phone video upright and small (GPU decoding on, no GPU here)  240x426, 49 pictures in 2 s, the first after 3.43 s
+    PASS starts are asked for on the video's pictures  3.033333333333333 600.0327666666667
+    PASS TV frame rates are the exact ones  29.97002997002997 23.976023976023978
+    PASS a start between two pictures begins with the next one, at its own time  40 pictures, wrong 0, first 3.033333333333333 brightness 254.0
+    PASS a start is asked for a little ahead  0.6 4.225 8.0
+    PASS a slow start is in time the second time  4.225
+    PASS a late start catches up: late pictures skipped, then on time  skipped 39, shown late 0, on time 118, worst 0.02 s
+    PASS too slow for a video: pictures shown late, not dropped  shown in 3 s: 37, late: 59, skipped: 1
+    PASS too slow for a video: starts again when far behind  asked after 5.1 s
+    PASS sound in step (card +0.00%)  beeps=604 worst after settling=0.0ms worst=2.4ms corrected=0 frames offset=-0.0ms
+    PASS sound in step (card +0.02%)  beeps=604 worst after settling=10.8ms worst=10.8ms corrected=5328 frames offset=8.9ms
+    PASS sound in step (card -0.02%)  beeps=604 worst after settling=10.8ms worst=10.8ms corrected=-5328 frames offset=-9.0ms
+    PASS sound in step (card +0.25%)  beeps=124 worst after settling=20.3ms worst=20.4ms corrected=13968 frames offset=9.6ms
+    PASS sound in step (card -0.25%)  beeps=124 worst after settling=20.1ms worst=20.1ms corrected=-13824 frames offset=-11.4ms
+    PASS sound in step (card +0.02%)  beeps=604 worst after settling=68.6ms worst=68.6ms corrected=3840 frames offset=20.0ms
+    PASS sound in step (card -0.02%)  beeps=604 worst after settling=69.4ms worst=69.4ms corrected=-3840 frames offset=-20.0ms
+    PASS sound card queue -> what's heard (in step)  heard offset 0.0
+    PASS sound card queue -> what's heard (50 ms ahead)  heard offset 0.050000000000000606
+    PASS sound card queue: impossible counts are ignored  
+    PASS a speaker joining late plays the clock's moment  first beep at 24001 frames (want 24000)
+    PASS sound started ahead of the clock waits for it  first beep at 9601 (want 9600)
+    PASS closing the sound stops ffmpeg  
+    PASS sound held back by the game jumps back in step  jumps=1; beeps after: 10, worst 0 ms (while the old queue played: 500 ms off)
+    PASS a joining speaker fades in  first ms 92, later 1862
+
+    110 passed, 0 failed
+
+LogicTest > everything() PASSED
+
+> Task :validateAccessWidener NO-SOURCE
+> Task :check
+> Task :build
+> Task :compileGametestJava
+gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/__run_3-1798758490569.json
+
+[Incubating] Problems report is available at: file:///home/runner/work/Genuine-chud-Factory-/Genuine-chud-Factory-/build/reports/problems/problems-report.html
+
+Deprecated Gradle features were used in this build, making it incompatible with Gradle 10.
+
+You can use '--warning-mode all' to show the individual deprecation warnings and determine if they come from your own scripts or plugins.
+
+For more on this, please refer to https://docs.gradle.org/9.8.1/userguide/command_line_interface.html#sec:command_line_warnings in the Gradle documentation.
+
+BUILD SUCCESSFUL in 1m 2s
+7 actionable tasks: 7 executed
